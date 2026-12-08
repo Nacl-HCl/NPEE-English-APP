@@ -161,7 +161,7 @@ python scripts/build_all_passages.py
      - 进入 Supabase 控制台 **Authentication → Sign In / Providers → Email**，关闭 **`Confirm email`** 开关并保存。
      - 关闭后，在 App 注册页填好邮箱与密码即可直接登录同步，无需等待邮件验证码。
    - **方案 2：开启邮箱验证码注册（配置自定义 SMTP，推荐多人共用时使用）**
-     1. 进入 Supabase 控制台 **Authentication → Emails**，打开右上角 **`Enable custom SMTP`** 开关。
+     1. 进入 Supabase 控制台 **Authentication → Emails → SMTP Settings**，打开右上角 **`Enable custom SMTP`** 开关。
      2. 以国内常用的 **QQ 邮箱** 为例，按下方对照表填写（163 邮箱同理，Host 改为 `smtp.163.com`，端口同样为 `465`）：
         | 配置项 | 填写示例 / 说明 |
         | --- | --- |
@@ -185,8 +185,8 @@ python scripts/build_all_passages.py
 | **已连接到 Supabase，但尚未建表（缺少 `words` 表）** | 尚未在 Supabase SQL Editor 运行 [`supabase/schema.sql`](supabase/schema.sql)，回到 Step 2 执行建表脚本即可。 |
 | **Anon Key 无效或权限不足** | 请核对填写的是 **Publishable key**（`sb_publishable_...`）或 Legacy `anon` key，确认前后没有多复制空格，且没有误填 `Secret key`。 |
 | **无法连接到该 Supabase 地址** | 检查 `Project URL` 是否以 `https://` 开头、是否拼写错误，以及手机当前网络是否能正常访问 Supabase 服务。 |
-| **登录成功但背单词 / 阅读理解显示为空** | 你的 Supabase 刚建好空表、尚未导入公共题库，请按 Step 4 运行 `import_to_supabase.py --all` 导入。 |
-| **注册时收不到验证码或提示发送受限** | 触发了 Supabase 免费版自带 SMTP 限流。请按 Step 5 选择 **方案 1**（关闭 `Confirm email` 免验证）或 **方案 2**（在 `Authentication → Emails` 配置自己的 QQ/163 自定义 SMTP 与 16 位授权码，并确认 `Confirm signup` 模板含 `{{ .Token }}`）。 |
+| **登录成功但背单词 / 阅读理解显示为空** | 你的 Supabase 刚建好空表、尚未导入公共题库，请按 Step 4 的 **方式 A** 在 SQL Editor 导入 `data_seed_sql.zip`（或按方式 B 运行 `import_to_supabase.py --all`）。 |
+| **注册时收不到验证码或提示发送受限** | 触发了 Supabase 免费版自带 SMTP 限流。请按 Step 5 选择 **方案 1**（关闭 `Confirm email` 免验证）或 **方案 2**（在 `Authentication → Emails → SMTP Settings` 配置自己的 QQ/163 自定义 SMTP 与 16 位授权码，并确认 `Confirm signup` 模板含 `{{ .Token }}`）。 |
 | **运行 `import_to_supabase.py` 报错缺少 `.env` 配置** | 确认已在根目录复制 `.env.example` 为 `.env`，并正确填写 `SUPABASE_URL` 与 `SUPABASE_SERVICE_ROLE_KEY`。 |
 
 ---
