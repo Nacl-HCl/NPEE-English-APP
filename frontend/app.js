@@ -4390,7 +4390,7 @@
       }
       if (otpField && otpInput) {
         otpField.classList.toggle("hidden", !isSignUp);
-        otpInput.required = isSignUp;
+        otpInput.required = false;
         if (!isSignUp) {
           otpInput.value = "";
           otpSentEmail = "";
@@ -4556,7 +4556,19 @@
         } else {
           const otp = (otpInput?.value || "").trim();
           if (!otp) {
-            setFeedback("请先点击「发送验证码」，并输入邮箱收到的验证码", true);
+            if (otpSentEmail === email) {
+              setFeedback("验证码已发送至该邮箱，请输入邮箱收到的验证码后再点击「注册」", true);
+              otpInput?.focus();
+              return;
+            }
+            const signUpRes = await window.supabaseAuth.signUp(email, password);
+            if (signUpRes?.session?.user) {
+              await handleSignedIn(signUpRes.session.user);
+              return;
+            }
+            otpSentEmail = email;
+            startOtpCooldown(60);
+            setFeedback(`验证码已发送至 ${email}，请输入验证码后再次点击「注册」`, false);
             otpInput?.focus();
             return;
           }
