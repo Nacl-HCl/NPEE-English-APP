@@ -73,11 +73,28 @@
 
 ---
 
-### Step 4：导入词库与真题数据包（2 种方式任选）
+### Step 4：导入词库与真题数据包（3 种方式任选）
 
-> 若仅希望先体验，**语法练习**已自带前端兜底题库；若要完整使用 **5500 考研词汇** 与 **历年阅读真题**，请按下方任一方式导入公共题库。
+> 若仅希望先体验，**语法练习**已自带前端兜底题库；若要完整使用 **5500 考研词汇** 与 **历年阅读真题**，最推荐直接用下方的 **方式 A（纯 SQL 导入包）**，全程无需安装 Python。
 
-#### 方式 A：直接导入 Releases 提供的 `data_seed.zip`（推荐，最省事）
+#### 方式 A：使用纯 SQL 导入包（强烈推荐 · 零 Python 环境 · 纯浏览器操作）
+
+1. 前往本仓库 **GitHub Releases** 页面，下载附件 **`data_seed_sql.zip`** 并解压，里面包含 6 个已拆分好的幂等 SQL 文件：
+   - `01_words_part1.sql`、`02_words_part2.sql`、`03_words_part3.sql`（5500+ 高频词库）
+   - `04_passages_part1.sql`、`05_passages_part2.sql`（历年阅读真题）
+   - `06_grammar.sql`（语法三大专项大题库）
+2. 打开 Supabase 控制台左侧 **SQL Editor → New query**，**按 `01` → `06` 的顺序**依次将每个 `.sql` 文件拖入编辑器（或全选粘贴内容）并点击右下角 **Run**（全部采用 `ON CONFLICT DO UPDATE` 幂等写法，可安全重复执行）。
+3. 全部提示 `Success` 后，可再新建一条查询运行下方 SQL 核对入库行数：
+   ```sql
+   SELECT 'words' AS table_name, COUNT(*) AS rows FROM public.words
+   UNION ALL SELECT 'passages', COUNT(*) FROM public.passages
+   UNION ALL SELECT 'passage_sentences', COUNT(*) FROM public.passage_sentences
+   UNION ALL SELECT 'passage_questions', COUNT(*) FROM public.passage_questions
+   UNION ALL SELECT 'grammar_questions', COUNT(*) FROM public.grammar_questions
+   ORDER BY table_name;
+   ```
+
+#### 方式 B：通过 Python 脚本导入 JSON 种子包 `data_seed.zip`（适合开发者）
 
 1. **下载种子数据包**：前往本仓库 **GitHub Releases** 页面，下载附件 `data_seed.zip`，将其解压到项目根目录，确保目录结构如下：
    ```text
@@ -118,7 +135,7 @@
    python scripts/import_to_supabase.py --only grammar
    ```
 
-#### 方式 B：自行抓取并借助大模型重建阅读真题包（进阶）
+#### 方式 C：自行抓取并借助大模型重建阅读真题包（进阶）
 
 如果你想基于开源真题语料自己生成逐句翻译、核心词高亮和题目解析，可在 `.env` 中配置 `LLM_BASE_URL`、`LLM_API_KEY` 与 `LLM_MODEL`，然后运行：
 
@@ -126,7 +143,7 @@
 python scripts/build_all_passages.py
 ```
 
-脚本内置断点续传与 [`scripts/validate_data.py`](scripts/validate_data.py) 自动质量校验，生成后同样使用 `import_to_supabase.py` 导入即可。
+脚本内置断点续传与 [`scripts/validate_data.py`](scripts/validate_data.py) 自动质量校验，生成后可使用 `import_to_supabase.py` 导入，或运行 [`scripts/export_seed_sql.py`](scripts/export_seed_sql.py) 导出纯 SQL 包。
 
 ---
 
@@ -225,7 +242,8 @@ npx cap sync android
 ├── scripts/
 │   ├── build_all_passages.py    # 开源真题抓取与 LLM 精校生成脚本（可选）
 │   ├── validate_data.py         # 种子数据红线格式校验脚本
-│   └── import_to_supabase.py    # Supabase 公共题库幂等批量导入脚本
+│   ├── import_to_supabase.py    # Supabase 公共题库幂等批量导入脚本
+│   └── export_seed_sql.py       # 生成纯 SQL 幂等导入包（data_seed_sql.zip）
 ├── supabase/
 │   └── schema.sql               # PostgreSQL 建表与 RLS 安全策略脚本
 ├── .env.example                 # 环境变量模板
