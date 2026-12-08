@@ -13,7 +13,11 @@ let _cachedKey = "";
  * Trim whitespace and strip trailing slashes from a Supabase Project URL.
  */
 export function normalizeUrl(raw) {
-  return String(raw || "").trim().replace(/\/+$/, "");
+  return String(raw || "")
+    .trim()
+    .replace(/\/+$/, "")
+    .replace(/\/(rest|auth|storage|realtime)\/v1$/i, "")
+    .replace(/\/+$/, "");
 }
 
 function readStorageItem(key) {

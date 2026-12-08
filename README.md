@@ -1,103 +1,230 @@
 # 词透 · 考研英语自托管学习 App
 
-「词透」是一款面向考研英语一 / 英语二备考的轻量级全栈学习应用，提供**背单词（四选一 + 费曼到期复习）**、**阅读理解（真题精读 + 逐句查词 + 错题/收藏）**、**语法长难句专项（一题三问大题制）**与**个人词库云端同步**功能，基于 **Supabase + Vite + Capacitor** 构建，支持一键打包通用 Android APK。
+**「词透」** 是一款面向考研英语一 / 英语二备考的轻量级云端学习应用，基于 **Supabase + Vite + Capacitor** 构建，支持一键打包通用 Android APK。
 
 ---
 
-## 核心安全设计：Bring Your Own Backend（BYOB）
+## 核心功能一览
 
-本项目采用**完全自托管（自带后端）**开源模式：
-
-- 公开仓库源码与 GitHub Releases 发布的通用 `.apk` **不包含任何作者个人的 `SUPABASE_URL`、`ANON_KEY` 或后端密钥**。
-- 每位用户下载通用 APK 后，连接**自己创建的免费 Supabase 项目**，数据完全由个人掌控，并通过 Supabase Auth + PostgreSQL RLS（行级安全策略）实现多用户隔离。
-- 配置仅保存在当前设备的 `localStorage`（`supabase_url` 与 `supabase_anon_key`）中，可随时切换或清除。
+- **背单词（四选一刷词 + 费曼到期复习）**
+  - 按考频与真题年份刷词，支持发音、熟词僻义、真题例句及词库检索收藏。
+  - 基于费曼复述与艾宾浩斯遗忘曲线（`1 / 2 / 4 / 7 / 15 / 30` 天周期）追踪到期复习。
+- **阅读理解（英语一 / 英语二真题精读）**
+  - 按主题分类浏览历年真题，展示难度星级与平均分参考。
+  - 支持逐句中英对照、真题高频词高亮、文内**点词即查**并一键收纳到个人词库，以及错题集与收藏夹。
+- **语法专项（长难句一题三问大题制）**
+  - 覆盖**句子成分**、**时态**、**固定搭配**三大模块，自动归类错题原因并支持复盘重练。
+- **个人词库与每日配额云端同步**
+  - 区分「阅读收纳」与「背单词收藏」，支持自定义费曼笔记及每日学习目标配额，跨设备实时同步。
 
 ---
 
-## 自托管使用流程（4 步快速上手）
+## 自托管架构与安全说明（Bring Your Own Backend）
 
-### 第 1 步：注册免费 Supabase 并创建项目
+本项目采用**完全自托管（BYOB：自带后端）**模式：
 
-1. 前往 [Supabase](https://supabase.com/) 注册免费账号并新建一个 Project。
-2. 进入控制台 **Project Settings → API**，记录以下两项信息：
-   - **Project URL**（形如 `https://your-project-ref.supabase.co`）
-   - **Project API Keys** 中的 `anon` / `publishable` 公钥
+1. **零内置密钥**：公开仓库源码与 GitHub Releases 产出的通用 `.apk` **不包含任何作者个人的 `SUPABASE_URL`、`ANON_KEY` 或服务端密钥**。
+2. **数据完全私有**：每位用户连接自己创建的免费 Supabase 项目，题库与个人进度完全由你掌控。
+3. **行级安全隔离（RLS）**：[supabase/schema.sql](supabase/schema.sql) 已为全部用户进度表启用 PostgreSQL Row Level Security，即便是多人共用同一个 Supabase 实例（例如小范围分享给同学/朋友使用同一套词库与真题），每个注册账号的生词本、错题集和复习进度也**完全隔离、互不可见**。
+4. **本地配置存储**：App 内填写的 `Project URL` 与 `Anon Key` 仅保存在当前设备的 `localStorage`（`supabase_url` / `supabase_anon_key`）中，可随时切换或清除。
 
-### 第 2 步：运行数据库建表脚本 `supabase/schema.sql`
+---
 
-1. 在 Supabase 控制台打开 **SQL Editor**。
-2. 复制仓库中的 [`supabase/schema.sql`](supabase/schema.sql) 全部内容并点击 **Run** 执行。
-   - 脚本会自动启用 `pg_trgm` 扩展，创建公共题库层（5 张表）与用户进度层（6 张表），并配置好完整的 RLS 读写权限。
+## 完整配置流程（5 步从零上手）
 
-### 第 3 步（可选）：导入自己的词库与真题语料
+### Step 1：注册免费 Supabase 并创建项目
 
-> 如需内置词库与历年阅读真题，请先将自备的种子数据放入本地 `data_seed/` 目录（该目录默认被 `.gitignore` 忽略，不会随代码提交）。
+1. 打开 [Supabase 官网](https://supabase.com/)，使用 GitHub 账号或邮箱免费注册并登录。
+2. 点击 **New project**：
+   - **Organization**：选择默认组织即可。
+   - **Name**：自定义项目名（如 `kaoyan-english`）。
+   - **Database Password**：设置一个强密码并妥善保存。
+   - **Region**：国内用户建议选择距离较近的亚太节点（如 `Singapore` 或 `Tokyo`）。
+3. 点击 **Create new project**，等待约 1~2 分钟直到项目初始化完成。
 
-1. 安装 Python 依赖并配置本地环境变量：
+---
+
+### Step 2：初始化数据库表结构与 RLS 权限
+
+1. 在 Supabase 左侧导航栏点击 **SQL Editor** → **New query**。
+2. 打开仓库内的 [`supabase/schema.sql`](supabase/schema.sql)，全选复制全部 SQL 内容并粘贴进编辑器。
+3. 点击右下角 **Run** 执行（提示 `Success. No rows returned` 即表示成功）。
+
+执行完成后，进入左侧 **Table Editor** 应能看到以下 **11 张表**：
+- **公共题库层（5 张表，登录用户只读）**：`words`、`passages`、`passage_sentences`、`passage_questions`、`grammar_questions`
+- **用户进度层（6 张表，按 `user_id` 行级隔离）**：`notebook_items`、`practice_quotas`、`reading_mistakes`、`reading_favorites`、`grammar_mistakes`、`feynman_review_logs`
+
+---
+
+### Step 3：获取 Project URL 与 API Keys
+
+打开 Supabase 左侧底部 **Project Settings（齿轮图标）**，分别记录以下两项：
+
+1. **获取 Project URL**
+   - 进入 **Settings → Data API**，复制页面顶部的 API URL。
+   - **重要提示**：如果页面显示的是带 `/rest/v1` 后缀的地址（例如 `https://xxxxxxxxxxxx.supabase.co/rest/v1/`），**请只保留前面的根域名 `https://xxxxxxxxxxxx.supabase.co`**（新版 App 也已内置自动裁剪 `/rest/v1` 后缀的容错处理）。
+
+2. **获取 Publishable / Anon Key**
+   - 进入 **Settings → API Keys**：
+     - 复制 **Publishable key** 下方的 `sb_publishable_...`（或者在 Legacy API Keys 中复制 `anon` `public` Key）。
+   - **安全警告（必读）**：
+     - ⚠️ **`Publishable key` / `anon` key** 才可以填入手机 App 或前端配置。
+     - ⛔ **严禁将 `Secret keys`（`sb_secret_...` / `service_role`）填入手机 App！** 该密钥拥有绕过 RLS 权限的最高管理权，仅用于本地 Python 导入脚本。
+
+---
+
+### Step 4：导入词库与真题数据包（2 种方式任选）
+
+> 若仅希望先体验，**语法练习**已自带前端兜底题库；若要完整使用 **5500 考研词汇** 与 **历年阅读真题**，请按下方任一方式导入公共题库。
+
+#### 方式 A：直接导入 Releases 提供的 `data_seed.zip`（推荐，最省事）
+
+1. **下载种子数据包**：前往本仓库 **GitHub Releases** 页面，下载附件 `data_seed.zip`，将其解压到项目根目录，确保目录结构如下：
+   ```text
+   data_seed/
+   ├── words_5500.json
+   ├── passages_batch1.json
+   ├── passages_batch2.json
+   └── grammar_questions.json
+   ```
+2. **准备 Python 环境与 `.env`**：需要 Python 3.10+：
    ```powershell
+   # Windows PowerShell（macOS/Linux 用 python3 / cp）
    pip install -r requirements.txt
    Copy-Item .env.example .env
    ```
-2. 编辑 `.env`，填入你的 `SUPABASE_URL` 与 `SUPABASE_SERVICE_ROLE_KEY`（仅用于本地脚本批量导入，切勿写入前端或提交到 Git）。
-3. 校验并幂等导入数据到你的 Supabase：
+   用编辑器打开项目根目录的 `.env`，填入你在 Step 3 获取的个人后端信息：
+   ```env
+   SUPABASE_URL=https://your-project-ref.supabase.co
+   SUPABASE_SERVICE_ROLE_KEY=sb_secret_你的SecretKey
+   ```
+   > `SUPABASE_SERVICE_ROLE_KEY` 对应 Supabase 控制台 **Settings → API Keys → Secret keys** 中的 `sb_secret_...`（或 Legacy `service_role` key）。`.env` 已被 `.gitignore` 严格忽略，不会提交到 Git。
+
+3. **校验并幂等批量导入**：
    ```powershell
-   # 先做红线格式校验（不写入数据库）
+   # 1) 红线校验种子 JSON 格式（不连接数据库）
    python scripts/validate_data.py --all
 
-   # 试跑字段映射（Dry-run）
+   # 2) Dry-run 试跑字段映射（不写入数据库）
    python scripts/import_to_supabase.py --all --dry-run
 
-   # 正式幂等批量导入
+   # 3) 正式幂等导入到你的 Supabase（可安全重复执行，自动去重更新）
    python scripts/import_to_supabase.py --all
    ```
-   - 如需基于开源真题语料配合大模型 API 批量清洗生成阅读理解种子数据，可参考 [`scripts/build_all_passages.py`](scripts/build_all_passages.py)。
+   也支持按模块单独或增量导入：
+   ```powershell
+   python scripts/import_to_supabase.py --only words
+   python scripts/import_to_supabase.py --only passages
+   python scripts/import_to_supabase.py --only grammar
+   ```
 
-### 第 4 步：下载安装通用 APK 并连接后端
+#### 方式 B：自行抓取并借助大模型重建阅读真题包（进阶）
 
-1. 前往本仓库 **GitHub Releases** 页面，下载最新通用安装包 `kaoyan-english-v*.apk` 并安装到 Android 手机。
-2. 首次打开 App 时，会自动弹出 **「连接你的 Supabase」** 配置卡片：
-   - 填入第 1 步记录的 **Project URL** 和 **Anon Key**。
-   - 点击 **「测试连接并保存」**，系统会校验格式、连通性与 `words` 表就绪状态。
-3. 保存后进入邮箱密码登录 / 注册页面（新用户注册后即可开始同步生词本与做题进度）。
-4. 日后如需更换后端，可在登录页底部点击 **「切换/修改服务器配置」**，或进入应用后点击顶栏 **「服务器」** 按钮随时修改或清除本地配置。
+如果你想基于开源真题语料自己生成逐句翻译、核心词高亮和题目解析，可在 `.env` 中配置 `LLM_BASE_URL`、`LLM_API_KEY` 与 `LLM_MODEL`，然后运行：
+
+```powershell
+python scripts/build_all_passages.py
+```
+
+脚本内置断点续传与 [`scripts/validate_data.py`](scripts/validate_data.py) 自动质量校验，生成后同样使用 `import_to_supabase.py` 导入即可。
 
 ---
 
-## 本地开发与自行编译 APK
+### Step 5：安装通用 APK 并连接使用
+
+1. **下载安装包**：前往本仓库 **GitHub Releases**，下载最新的 `kaoyan-english-v*.apk` 到 Android 手机并安装。
+   > 注：Release 中附带的 `*.apk.sha256` 为安装包 SHA-256 完整性校验文件，手机安装无需下载。
+2. **连接你的 Supabase**：
+   - 首次打开 App 会进入 **「连接你的 Supabase」** 配置界面。
+   - 填入 Step 3 记下的 **Project URL** 与 **Publishable / Anon Key**。
+   - 点击 **「测试连接并保存」**，系统会自动验证 URL 格式、Key 权限及 `words` 表是否存在。
+3. **注册 / 登录账号（Supabase 邮件验证说明）**：
+   - 免费版 Supabase 默认开启邮箱验证码确认，且内置 SMTP 每小时发送邮件数量有限（容易触发限流）。
+   - **个人自托管推荐设置**：进入 Supabase 控制台 **Authentication → Sign In / Providers → Email**，关闭 **`Confirm email`** 开关并保存。关闭后，在 App 注册页填好邮箱与密码即可直接登录同步，无需等待邮件验证码。
+4. **随时切换后端**：
+   - 在登录页底部点击 **「切换/修改服务器配置」**，或进入应用后点击顶栏 **「服务器」** 按钮，均可随时更换连接的 Supabase 实例或清除本地配置。
+
+---
+
+## 常见问题排查（FAQ）
+
+| 现象 / 提示 | 原因与排查方法 |
+| --- | --- |
+| **已连接到 Supabase，但尚未建表（缺少 `words` 表）** | 尚未在 Supabase SQL Editor 运行 [`supabase/schema.sql`](supabase/schema.sql)，回到 Step 2 执行建表脚本即可。 |
+| **Anon Key 无效或权限不足** | 请核对填写的是 **Publishable key**（`sb_publishable_...`）或 Legacy `anon` key，确认前后没有多复制空格，且没有误填 `Secret key`。 |
+| **无法连接到该 Supabase 地址** | 检查 `Project URL` 是否以 `https://` 开头、是否拼写错误，以及手机当前网络是否能正常访问 Supabase 服务。 |
+| **登录成功但背单词 / 阅读理解显示为空** | 你的 Supabase 刚建好空表、尚未导入公共题库，请按 Step 4 运行 `import_to_supabase.py --all` 导入。 |
+| **注册时收不到验证码或提示发送受限** | 触发了 Supabase 免费版邮件发送限流。按 Step 5 在控制台 `Authentication → Sign In / Providers → Email` 关闭 `Confirm email` 即可免验证直接注册登录。 |
+| **运行 `import_to_supabase.py` 报错缺少 `.env` 配置** | 确认已在根目录复制 `.env.example` 为 `.env`，并正确填写 `SUPABASE_URL` 与 `SUPABASE_SERVICE_ROLE_KEY`。 |
+
+---
+
+## 本地开发与自行打包 APK
 
 ### 1. 环境要求
 
-- Node.js 20+（本地开发与 Vite 构建）
-- Java 17（Android Gradle 构建）与 Android SDK（仅本地编译 APK 时需要）
+- **Node.js 20+**（推荐 Node 22）
+- **Java 17 (JDK 17)** 与 Android SDK（仅本地执行 Gradle 编译 APK 时需要；本项目使用 Capacitor v6 以兼容 Java 17）
 
-### 2. 本地 Web 调试
+### 2. 本地 Web 开发调试
 
 ```powershell
 npm install
 npm run dev
 ```
 
-> 本地开发调试时，可选在 `.env` 中配置 `VITE_SUPABASE_URL` 与 `VITE_SUPABASE_ANON_KEY` 作为回退默认值（前端优先级：`localStorage` > `VITE_*` 环境变量）。**公开发布或自行打包通用 APK 前，请确保未设置任何 `VITE_SUPABASE_*` 变量。**
+> 本地开发时，可在 `.env` 中临时配置 `VITE_SUPABASE_URL` 与 `VITE_SUPABASE_ANON_KEY` 作为默认回退（前端读取优先级：`localStorage` > `VITE_*` 环境变量）。**公开发布或自行构建通用 APK 前，严禁设置 `VITE_SUPABASE_*` 变量。**
 
-### 3. 构建通用前端产物并同步 Capacitor Android
+### 3. 构建通用前端产物并同步 Android 工程
 
 ```powershell
 npm run build
 npx cap sync android
 ```
 
-### 4. 通过 GitHub Actions 自动编译发布通用 APK
+### 4. GitHub Actions 自动编译发布通用 APK
 
 仓库已内置 [`.github/workflows/release-apk.yml`](.github/workflows/release-apk.yml)：
 
-- 推送 `v*` 标签（如 `git tag v0.1.0 && git push origin v0.1.0`）或在 GitHub Actions 页面手动触发 `workflow_dispatch`。
-- 工作流将在不注入任何个人 Supabase Secrets 的前提下构建通用 `dist/` 产物，执行密钥泄漏检查后通过 `./gradlew assembleDebug` 生成 `kaoyan-english-<version>.apk` 并自动发布到 GitHub Releases。
+- 推送 `v*` 标签（例如 `v0.1.2`）或在 GitHub **Actions** 页面手动点击 **Run workflow** 即可自动执行：
+  1. 显式置空 `VITE_SUPABASE_*` 构建通用 `dist/` 产物；
+  2. 执行硬编码密钥扫描门禁（检测到个人 Supabase URL/Key 即自动中止）；
+  3. 同步 Capacitor Android 工程并通过 `./gradlew assembleDebug` 编译生成 `kaoyan-english-<version>.apk`；
+  4. 自动发布到 GitHub Releases（附带 `.sha256` 校验文件）。
 
 ---
 
-## 致谢与语料来源说明
+## 仓库目录结构
+
+```text
+.
+├── .github/workflows/
+│   └── release-apk.yml          # GitHub Actions 通用 APK 自动构建与发布工作流
+├── android/                     # Capacitor Android 原生工程
+├── frontend/                    # 前端源码（HTML / CSS / 原生 JS + Vite 入口）
+│   ├── main.js                  # Vite 模块入口
+│   ├── supabase_client.js       # 运行时动态配置（localStorage > VITE_*）与连通性测试
+│   ├── supabase_api.js          # Supabase Auth 与业务数据读写适配层
+│   ├── grammar_data.js          # 语法分类元数据与前端兜底题库
+│   └── app.js                   # 主交互逻辑
+├── scripts/
+│   ├── build_all_passages.py    # 开源真题抓取与 LLM 精校生成脚本（可选）
+│   ├── validate_data.py         # 种子数据红线格式校验脚本
+│   └── import_to_supabase.py    # Supabase 公共题库幂等批量导入脚本
+├── supabase/
+│   └── schema.sql               # PostgreSQL 建表与 RLS 安全策略脚本
+├── .env.example                 # 环境变量模板
+├── capacitor.config.json        # Capacitor 配置
+├── package.json                 # Node 依赖与构建脚本
+├── requirements.txt             # Python 导入脚本依赖
+└── vite.config.js               # Vite 构建配置
+```
+
+---
+
+## 致谢与版权声明
 
 - **历年考研阅读真题语料**：感谢开源项目 [`exam-data/structured-kaoyan-english`](https://github.com/exam-data/structured-kaoyan-english) 提供的结构化考研英语历年真题数据。
-- **考研词汇与词典生态**：感谢开源考研核心词表与社区公开英文词典项目（如 ECDICT 等开源词典数据生态）提供的释义、音标与例句参考。
-- **版权与合规声明**：本仓库遵循开源与版权合规原则，**不直接分发**第三方完整词库与真题数据包（`data_seed/` 已在 `.gitignore` 中严格排除），仅提供前端应用源码、空数据库结构 [`supabase/schema.sql`](supabase/schema.sql) 及数据校验/导入工具脚本。
-- **技术栈**：[Supabase](https://supabase.com/)、[Vite](https://vite.dev/)、[Capacitor](https://capacitorjs.com/)。
+- **考研词汇与词典生态**：感谢开源考研大纲词表与社区公开英文词典生态（如 ECDICT 等）提供的音标、释义与语料参考。
+- **核心技术栈**：[Supabase](https://supabase.com/)、[Vite](https://vite.dev/)、[Capacitor](https://capacitorjs.com/)。
+- **版权与使用声明**：本开源项目源码及配套数据包仅用于个人学习与技术交流，禁止用于商业用途；如涉及第三方版权问题，请联系仓库维护者处理或删除。
