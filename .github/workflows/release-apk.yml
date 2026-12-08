@@ -1,0 +1,118 @@
+name: Build & Release Universal Android APK
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "自定义版本号（如 v0.1.0；留空则自动生成 dev-<run_number>）"
+        required: false
+        default: ""
+        type: string
+      publish_release:
+        description: "手动触发时是否同步创建/更新 GitHub Release（需填写 version）"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build Universal APK (BYOB)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+          cache: "gradle"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build generic frontend (no personal Supabase secrets)
+        env:
+          VITE_SUPABASE_URL: ""
+          VITE_SUPABASE_ANON_KEY: ""
+        run: npm run build
+
+      - name: Verify built bundle contains no hardcoded Supabase secrets
+        run: |
+          if grep -rnE "sb_publishable_[A-Za-z0-9_-]{8,}|sb_secret_[A-Za-z0-9_-]{8,}|eyJhbGciOi[A-Za-z0-9_-]{10,}|[a-z0-9]{12,}\.supabase\.co" dist/; then
+            echo "ERROR: Detected hardcoded Supabase URL or key in dist/!"
+            exit 1
+          fi
+          echo "OK: dist/ is clean and contains no hardcoded Supabase credentials."
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Build universal debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Determine version & prepare release APK
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            VERSION="${GITHUB_REF_NAME}"
+          elif [[ -n "${{ inputs.version }}" ]]; then
+            VERSION="${{ inputs.version }}"
+          else
+            VERSION="dev-${GITHUB_RUN_NUMBER}"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+          mkdir -p release-artifacts
+          APK_OUT="release-artifacts/kaoyan-english-${VERSION}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "${APK_OUT}"
+          sha256sum "${APK_OUT}" | tee "${APK_OUT}.sha256"
+          echo "apk_path=${APK_OUT}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaoyan-english-${{ steps.meta.outputs.version }}-apk
+          path: release-artifacts/kaoyan-english-*.apk*
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true && inputs.version != '')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.version }}
+          name: "词透 ${{ steps.meta.outputs.version }}"
+          files: |
+            release-artifacts/kaoyan-english-*.apk
+            release-artifacts/kaoyan-english-*.apk.sha256
+          generate_release_notes: true
+          body: |
+            ## 词透 · 通用自托管 Android APK (${{ steps.meta.outputs.version }})
+
+            > **安全声明（Bring Your Own Backend）**：本安装包为通用开源编译产物，**不包含任何内置 Supabase 地址或密钥**。所有数据均由你自己的 Supabase 项目独立托管与隔离。
+
+            ### 快速使用
+            1. 注册免费 [Supabase](https://supabase.com/) 项目并在 SQL Editor 执行仓库内的 `supabase/schema.sql`。
+            2. 下载下方 `kaoyan-english-${{ steps.meta.outputs.version }}.apk` 安装到 Android 手机。
+            3. 首次打开 App 后，在「连接你的 Supabase」页面填入你自己的 **Project URL** 与 **Anon Key**，点击「测试连接并保存」即可开始使用。

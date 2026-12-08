@@ -1,0 +1,71 @@
+# ============================================================================
+# 1. 密钥、环境变量与签名配置（严禁提交）
+# ============================================================================
+.env
+.env.*
+!.env.example
+frontend/config.js
+frontend/config.local.js
+*.keystore
+*.jks
+key.properties
+*.pem
+*.key
+
+# ============================================================================
+# 2. 隐私数据、本地数据库、日志与本机路径配置
+# ============================================================================
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite*
+data/
+*.log
+android/local.properties
+!supabase/schema.sql
+
+# ============================================================================
+# 3. 版权题库/词库种子与过程交付文档
+# ============================================================================
+data_seed/
+.cache/
+考研英语App_第*步交付*.md
+
+# ============================================================================
+# 4. 依赖、构建产物、IDE 与 AI 编码工具本地缓存
+# ============================================================================
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+node_modules/
+dist/
+build/
+.gradle/
+release-artifacts/
+*.apk
+*.aab
+
+# Capacitor Android 构建及同步生成的静态产物（源码与 Gradle Wrapper 保留）
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/public/
+android/capacitor-cordova-android-plugins/
+
+# IDE 与系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# AI 编码工具本地缓存目录
+.claude/
+.codex/
+.cursor/
+.windsurf/
+.antigravity/
+.gemini/
+.aider*

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-title" content="词透" />
+  <title>词透 · 云端学习空间</title>
+  <link rel="icon" type="image/png" href="./assets/app-icon.png" />
+  <link rel="apple-touch-icon" href="./assets/app-icon.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="device-stage">
+    <div class="app-frame">
+      <!-- 顶部栏 -->
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <img class="app-logo" src="./assets/app-icon.png" alt="词透" />
+          <div>
+            <h1 class="top-title" id="top-title">背单词</h1>
+            <p class="top-subtitle" id="top-subtitle">费曼复习 · 1996+ 真题词库</p>
+          </div>
+        </div>
+        <div class="top-bar-actions">
+          <span class="auth-user-pill hidden" id="auth-user-pill"></span>
+          <button class="top-action-btn" id="top-server-btn" type="button" title="切换/修改 Supabase 服务器配置">服务器</button>
+          <button class="top-action-btn hidden" id="auth-logout-btn" type="button">退出</button>
+          <button class="top-action-btn" id="top-action-btn" type="button">刷新</button>
+        </div>
+      </header>
+
+      <!-- 主滚动内容区 -->
+      <main class="app-content" id="app-content">
+        <!-- 1. 背单词（到期费曼 Review + 真题词库 & JSON 导入） -->
+        <section id="tab-vocab" class="tab-panel active" aria-label="背单词">
+          <div class="sub-tabs" id="vocab-sub-tabs"></div>
+          <div id="vocab-stage"></div>
+        </section>
+
+        <!-- 2. 阅读理解（真题练习 / 错题集 / 收藏夹） -->
+        <section id="tab-reading" class="tab-panel" aria-label="阅读理解">
+          <div class="sub-tabs" id="reading-mode-tabs"></div>
+          <div class="sub-tabs" id="passage-tabs"></div>
+          <div id="reading-stage"></div>
+        </section>
+
+        <!-- 3. 语法练习（长难句分析 / 错题集） -->
+        <section id="tab-grammar" class="tab-panel" aria-label="语法练习">
+          <div class="sub-tabs" id="grammar-mode-tabs"></div>
+          <div class="progress-bar-wrap" id="grammar-progress-wrap">
+            <div class="progress-meta">
+              <span id="grammar-progress-label">第 1 / 8 题</span>
+              <span id="grammar-score-label">答对 0 题</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="grammar-progress-fill"></div>
+            </div>
+          </div>
+          <div id="grammar-stage"></div>
+        </section>
+
+        <!-- 4. 个人词库（SQLite 持久化：阅读收纳 & 词库收藏） -->
+        <section id="tab-wordbook" class="tab-panel" aria-label="个人词库">
+          <div class="sub-tabs" id="wordbook-tabs"></div>
+          <div id="wordbook-stage"></div>
+        </section>
+      </main>
+
+      <!-- 底部 4 Tab 导航栏 -->
+      <nav class="bottom-nav" aria-label="主导航">
+        <button class="nav-item active" data-tab="vocab" type="button">
+          <span class="nav-icon" aria-hidden="true">Aa</span>
+          <span class="nav-label">背单词</span>
+        </button>
+        <button class="nav-item" data-tab="reading" type="button">
+          <span class="nav-icon" aria-hidden="true">文</span>
+          <span class="nav-label">阅读理解</span>
+        </button>
+        <button class="nav-item" data-tab="grammar" type="button">
+          <span class="nav-icon" aria-hidden="true">句</span>
+          <span class="nav-label">语法练习</span>
+        </button>
+        <button class="nav-item" data-tab="wordbook" type="button">
+          <span class="nav-icon" aria-hidden="true">词</span>
+          <span class="nav-label">个人词库</span>
+        </button>
+      </nav>
+
+      <!-- 数量练习设置弹窗 -->
+      <div class="modal-backdrop hidden" id="quota-modal" role="dialog" aria-modal="true" aria-label="数量练习设置">
+        <div class="modal-card" id="quota-modal-body"></div>
+      </div>
+
+      <!-- Supabase Auth 登录 / 注册界面 -->
+      <div class="auth-screen hidden" id="auth-modal" role="dialog" aria-modal="true" aria-label="云端账号登录">
+        <div class="auth-shell">
+          <div class="auth-brand">
+            <img class="app-logo auth-logo" src="./assets/app-icon.png" alt="词透" />
+            <h2 class="auth-title" id="auth-modal-title">登录词透</h2>
+            <p class="auth-subtitle">生词本、错题集与复习进度实时同步</p>
+          </div>
+
+          <div class="auth-card">
+            <div class="auth-mode-tabs" role="tablist" aria-label="认证方式">
+              <button class="auth-mode-tab active" id="auth-tab-signin" type="button" role="tab" aria-selected="true">登录</button>
+              <button class="auth-mode-tab" id="auth-tab-signup" type="button" role="tab" aria-selected="false">注册</button>
+            </div>
+
+            <form class="auth-form" id="auth-form">
+              <label class="auth-field">
+                <span>邮箱</span>
+                <input id="auth-email" type="email" required autocomplete="email" placeholder="name@example.com" />
+              </label>
+
+              <label class="auth-field">
+                <span>密码</span>
+                <div class="auth-input-wrap">
+                  <input id="auth-password" type="password" required minlength="6" autocomplete="current-password" placeholder="至少 6 位密码" />
+                  <button class="auth-pwd-toggle" id="auth-toggle-pwd" type="button" aria-label="显示密码" aria-pressed="false">
+                    <svg class="icon-eye-open" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                    <svg class="icon-eye-closed hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                      <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                      <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                      <line x1="2" y1="2" x2="22" y2="22" />
+                    </svg>
+                  </button>
+                </div>
+              </label>
+
+              <label class="auth-field hidden" id="auth-confirm-field">
+                <span>确认密码</span>
+                <div class="auth-input-wrap">
+                  <input id="auth-password-confirm" type="password" minlength="6" autocomplete="new-password" placeholder="请再次输入密码" />
+                  <button class="auth-pwd-toggle" id="auth-toggle-pwd-confirm" type="button" aria-label="显示确认密码" aria-pressed="false">
+                    <svg class="icon-eye-open" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                    <svg class="icon-eye-closed hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                      <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                      <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                      <line x1="2" y1="2" x2="22" y2="22" />
+                    </svg>
+                  </button>
+                </div>
+                <span class="auth-match-hint hidden" id="auth-password-match-hint" aria-live="polite"></span>
+              </label>
+
+              <label class="auth-field hidden" id="auth-otp-field">
+                <span>邮箱验证码</span>
+                <div class="auth-otp-row">
+                  <input id="auth-otp" type="text" inputmode="numeric" maxlength="12" autocomplete="one-time-code" placeholder="输入邮箱验证码" />
+                  <button class="auth-send-code-btn" id="auth-send-code-btn" type="button">发送验证码</button>
+                </div>
+              </label>
+
+              <p class="auth-feedback hidden" id="auth-feedback"></p>
+              <button class="btn btn-primary auth-submit-btn" id="auth-submit-btn" type="submit">登录</button>
+            </form>
+          </div>
+
+          <div class="auth-server-bar">
+            <span class="auth-server-host" id="auth-server-host">未配置服务器</span>
+            <button class="auth-server-link" id="auth-switch-server-btn" type="button">切换/修改服务器配置</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Supabase 自托管连接配置界面 -->
+      <div class="auth-screen hidden" id="config-modal" role="dialog" aria-modal="true" aria-label="连接你的 Supabase">
+        <div class="auth-shell">
+          <div class="auth-brand">
+            <img class="app-logo auth-logo" src="./assets/app-icon.png" alt="词透" />
+            <h2 class="auth-title">连接你的 Supabase</h2>
+            <p class="auth-subtitle">自托管模式 · 数据完全保存在你自己的 Supabase 后端</p>
+          </div>
+
+          <div class="auth-card">
+            <form class="auth-form" id="config-form">
+              <label class="auth-field">
+                <span>Project URL</span>
+                <input id="config-supabase-url" type="url" required autocomplete="off" spellcheck="false" placeholder="https://your-project-ref.supabase.co" />
+              </label>
+
+              <label class="auth-field">
+                <span>Anon Key</span>
+                <div class="auth-input-wrap">
+                  <input id="config-supabase-key" type="password" required autocomplete="off" spellcheck="false" placeholder="粘贴 anon public key 或 publishable key" />
+                  <button class="auth-pwd-toggle" id="config-toggle-key" type="button" aria-label="显示 Anon Key" aria-pressed="false">
+                    <svg class="icon-eye-open" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                    <svg class="icon-eye-closed hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                      <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                      <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                      <line x1="2" y1="2" x2="22" y2="22" />
+                    </svg>
+                  </button>
+                </div>
+              </label>
+
+              <p class="config-helper-tip">
+                在 Supabase 控制台 <strong>Project Settings → API</strong> 中复制 Project URL 与 anon / publishable key。配置仅保存在当前设备的 <code>localStorage</code> 中；请确保已执行 <code>supabase/schema.sql</code> 建表。
+              </p>
+
+              <p class="auth-feedback hidden" id="config-feedback"></p>
+              <button class="btn btn-primary auth-submit-btn" id="config-save-btn" type="submit">测试连接并保存</button>
+
+              <div class="config-secondary-actions hidden" id="config-secondary-actions">
+                <button class="auth-server-link hidden" id="config-cancel-btn" type="button">返回登录/应用</button>
+                <button class="auth-server-link danger hidden" id="config-clear-btn" type="button">清除本地配置</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
