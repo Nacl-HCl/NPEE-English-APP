@@ -4313,6 +4313,24 @@
   });
 
   /* ==================== 云端 Auth 登录门禁与初始化 ==================== */
+  const HAS_ACCOUNT_KEY = "citou_has_account";
+
+  function hasSeenAccountOnDevice() {
+    try {
+      return window.localStorage?.getItem(HAS_ACCOUNT_KEY) === "1";
+    } catch {
+      return false;
+    }
+  }
+
+  function markAccountSeenOnDevice() {
+    try {
+      window.localStorage?.setItem(HAS_ACCOUNT_KEY, "1");
+    } catch {
+      // ignore storage errors
+    }
+  }
+
   let appInitialized = false;
   let activeUserId = null;
   let bootInFlight = false;
@@ -4560,6 +4578,7 @@
     tabSignUp.addEventListener("click", () => setAuthMode("signup"));
 
     async function handleSignedIn(user) {
+      markAccountSeenOnDevice();
       authModal.classList.add("hidden");
       if (user && user.email) {
         userPill.textContent = user.email.split("@")[0];
@@ -4570,6 +4589,7 @@
 
       const uid = user?.id || null;
       if (uid && activeUserId === uid && (appInitialized || bootInFlight)) {
+        window.citouSplash?.markAppReady();
         return;
       }
 
@@ -4583,6 +4603,7 @@
       // 1. 立即同步回填本地缓存并首帧渲染（0ms 响应）
       hydrateFromCache();
       switchTab(state.activeTab || "vocab", { skipFetch: true });
+      window.citouSplash?.markAppReady();
 
       // 2. 并发拉取首屏必需数据，消除串行瀑布流
       try {
@@ -4622,7 +4643,7 @@
     }
 
     function handleSignedOut(options = {}) {
-      const { showAuth = true } = options;
+      const { showAuth = true, mode = null } = options;
       appInitialized = false;
       activeUserId = null;
       bootInFlight = false;
@@ -4631,6 +4652,9 @@
       logoutBtn.classList.add("hidden");
       updateServerHostDisplay();
       if (showAuth) {
+        if (mode === "signup" || mode === "signin") {
+          setAuthMode(mode);
+        }
         authModal.classList.remove("hidden");
       } else {
         authModal.classList.add("hidden");
@@ -4733,6 +4757,7 @@
       bindAuthListener,
       unbindAuthListener,
       updateServerHostDisplay,
+      setAuthMode,
     };
   }
 
@@ -4878,6 +4903,7 @@
     if (!window.supabaseAuth || !window.supabaseClient) {
       hydrateFromCache();
       switchTab("vocab", { skipFetch: true });
+      window.citouSplash?.markAppReady();
       await Promise.all([
         loadQuotas().catch(() => {}),
         loadWordsForQuiz({ background: false }).catch(() => {})
@@ -4893,6 +4919,7 @@
         authUI.unbindAuthListener();
         authUI.handleSignedOut({ showAuth: false });
         configUI?.openConfigModal({ allowCancel: false });
+        window.citouSplash?.markAppReady();
         return;
       }
       configUI?.closeConfigModal();
@@ -4902,12 +4929,17 @@
         const session = await window.supabaseAuth.getSession();
         if (session?.user) {
           await authUI.handleSignedIn(session.user);
+          window.citouSplash?.markAppReady();
         } else {
-          authUI.handleSignedOut({ showAuth: true });
+          const defaultMode = hasSeenAccountOnDevice() ? "signin" : "signup";
+          authUI.handleSignedOut({ showAuth: true, mode: defaultMode });
+          window.citouSplash?.markAppReady();
         }
       } catch (err) {
         console.error("初始化 Supabase 会话失败:", err);
-        authUI.handleSignedOut({ showAuth: true });
+        const defaultMode = hasSeenAccountOnDevice() ? "signin" : "signup";
+        authUI.handleSignedOut({ showAuth: true, mode: defaultMode });
+        window.citouSplash?.markAppReady();
       }
     }
 

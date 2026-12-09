@@ -1,15 +1,94 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="splash-active">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-title" content="词透" />
+  <meta name="theme-color" content="#000000" id="meta-theme-color" />
   <title>词透 · 云端学习空间</title>
   <link rel="icon" type="image/png" href="./assets/app-icon.png" />
   <link rel="apple-touch-icon" href="./assets/app-icon.png" />
+  <style id="launch-splash-critical-css">
+    html.splash-active,
+    body.splash-active {
+      background: #000000 !important;
+      overflow: hidden;
+    }
+    .launch-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #000000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .launch-splash.is-hidden {
+      display: none;
+    }
+  </style>
   <link rel="stylesheet" href="./styles.css" />
 </head>
-<body>
+<body class="splash-active">
+  <!-- Threads 风格一笔连贯描绘开场动画 -->
+  <div class="launch-splash" id="launch-splash" aria-hidden="true">
+    <div class="launch-splash-stage" id="launch-splash-stage">
+      <svg
+        class="launch-splash-svg"
+        viewBox="0 0 256 256"
+        width="168"
+        height="168"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        <defs>
+          <!-- 放大镜手柄三段式斜切遮罩，让单笔画滑过时自然分成三段 -->
+          <mask id="splash-handle-mask" maskUnits="userSpaceOnUse">
+            <rect x="0" y="0" width="256" height="256" fill="#ffffff" />
+            <line x1="68" y1="174" x2="82" y2="188" stroke="#000000" stroke-width="5.2" />
+            <line x1="50" y1="192" x2="64" y2="206" stroke="#000000" stroke-width="5.2" />
+          </mask>
+        </defs>
+
+        <!-- 放大镜三段手柄：在主弧掠过 (91, 165) 时自然顺势延伸 -->
+        <path
+          id="splash-path-handle"
+          class="splash-stroke splash-stroke-handle"
+          d="M 91 165 L 47.5 208.5"
+          stroke="#FFFFFF"
+          stroke-width="7.2"
+          stroke-linecap="round"
+          mask="url(#splash-handle-mask)"
+        />
+
+        <!-- 主连续笔画：C 外弧顺时针绕行后一笔无缝拐入 T 的波浪横杠 -->
+        <path
+          id="splash-path-main"
+          class="splash-stroke splash-stroke-main"
+          d="M 173 151 A 51.8 51.8 0 1 1 167 98 C 167 107, 156 111.5, 145 110.5 C 134 109.5, 125 106, 115 106 C 107 106, 102 108.5, 100 114"
+          stroke="#FFFFFF"
+          stroke-width="7.0"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+
+        <!-- T 竖笔：随横杠落笔后连贯下行收尾 -->
+        <path
+          id="splash-path-stem"
+          class="splash-stroke splash-stroke-stem"
+          d="M 129.5 108.5 C 127.5 119, 126.5 130, 127.5 144 C 128 151.5, 125.5 157, 121 160"
+          stroke="#FFFFFF"
+          stroke-width="4.8"
+          stroke-linecap="round"
+        />
+      </svg>
+    </div>
+  </div>
+
   <div class="device-stage">
     <div class="app-frame">
       <!-- 顶部栏 -->
