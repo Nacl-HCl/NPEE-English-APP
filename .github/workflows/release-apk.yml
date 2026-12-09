@@ -393,7 +393,7 @@ jobs:
             - 日常前端功能更新可通过 App 内热更新秒级同步；仅原生层变动时才需下载新版 APK 覆盖安装。
 
             ### 快速使用
-            1. 注册免费 [Supabase](https://supabase.com/) 项目并在 SQL Editor 执行仓库内的 `supabase/schema.sql`。
+            1. **首次独立部署用户**：注册免费 [Supabase](https://supabase.com/) 项目，在 SQL Editor 执行仓库内的 `supabase/schema.sql`，并前往专用数据包发布页 **[`data-seed` Release](https://github.com/Nacl-HCl/NPEE-English-APP/releases/tag/data-seed)** 下载 `data_seed_sql.zip` 依次导入词库与真题（仅首次建库需要；老用户升级 APK 或与他人共用同一个 Supabase 实例时**无需重复导入**）。
             2. 下载下方 `kaoyan-english-${{ steps.meta.outputs.version }}.apk` 安装到 Android 手机。
             3. 首次打开 App 后，在「连接你的 Supabase」页面填入你自己的 **Project URL** 与 **Anon Key**，点击「测试连接并保存」即可开始使用。
 

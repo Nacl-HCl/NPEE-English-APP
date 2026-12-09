@@ -79,7 +79,7 @@
 
 #### 方式 A：使用纯 SQL 导入包（强烈推荐 · 零 Python 环境 · 纯浏览器操作）
 
-1. 前往本仓库 **GitHub Releases** 页面，下载附件 **`data_seed_sql.zip`** 并解压，里面包含 6 个已拆分好的幂等 SQL 文件：
+1. 前往本仓库专用题库发布页 **[`data-seed` Release](https://github.com/Nacl-HCl/NPEE-English-APP/releases/tag/data-seed)**（与 APK 版本解耦的固定数据包仓库），下载附件 **`data_seed_sql.zip`** 并解压，里面包含 6 个已拆分好的幂等 SQL 文件：
    - `01_words_part1.sql`、`02_words_part2.sql`、`03_words_part3.sql`（5500+ 高频词库）
    - `04_passages_part1.sql`、`05_passages_part2.sql`（历年阅读真题）
    - `06_grammar.sql`（语法三大专项大题库）
@@ -96,7 +96,7 @@
 
 #### 方式 B：通过 Python 脚本导入 JSON 种子包 `data_seed.zip`（适合开发者）
 
-1. **下载种子数据包**：前往本仓库 **GitHub Releases** 页面，下载附件 `data_seed.zip`，将其解压到项目根目录，确保目录结构如下：
+1. **下载种子数据包**：前往本仓库专用题库发布页 **[`data-seed` Release](https://github.com/Nacl-HCl/NPEE-English-APP/releases/tag/data-seed)**，下载附件 `data_seed.zip`，将其解压到项目根目录，确保目录结构如下：
    ```text
    data_seed/
    ├── words_5500.json
@@ -149,8 +149,8 @@ python scripts/build_all_passages.py
 
 ### Step 5：安装通用 APK 并连接使用
 
-1. **下载安装包**：前往本仓库 **GitHub Releases**，下载最新的 `kaoyan-english-v*.apk` 到 Android 手机并安装。
-   > 注：Release 中附带的 `*.apk.sha256` 为安装包 SHA-256 完整性校验文件，手机安装无需下载。
+1. **下载安装包**：前往本仓库 **[Latest Release](https://github.com/Nacl-HCl/NPEE-English-APP/releases/latest)**，下载最新的 `kaoyan-english-v*.apk` 到 Android 手机并安装。
+   > 注：Release 中附带的 `*.apk.sha256`、`web-bundle.zip` 与 `version.json` 为校验及应用内自动更新文件，手机首次手动安装无需下载；若你使用别人分享的现有 Supabase 实例（仅连接对方地址与 Key），也无需再导入 Step 4 数据包。
 2. **连接你的 Supabase**：
    - 首次打开 App 会进入 **「连接你的 Supabase」** 配置界面。
    - 填入 Step 3 记下的 **Project URL** 与 **Publishable / Anon Key**。
