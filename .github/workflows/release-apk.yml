@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "自定义版本号（如 v0.1.0；留空则自动生成 dev-<run_number>）"
+        description: "自定义版本号（如 v0.2.0；留空则自动生成 ota-<run> 或 dev-<run>）"
         required: false
         default: ""
         type: string
@@ -16,14 +16,29 @@ on:
         required: false
         default: false
         type: boolean
+      ota_only:
+        description: "仅发布前端热更新到 GitHub Pages（约 30 秒，不重新编译 APK）"
+        required: false
+        default: false
+        type: boolean
+      release_notes:
+        description: "可选更新日志（显示在 App 内更新弹窗中）"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 jobs:
-  build-apk:
-    name: Build Universal APK (BYOB)
+  build-and-release:
+    name: Build Universal APK & OTA Bundle
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      should_deploy_pages: ${{ steps.meta.outputs.should_deploy_pages }}
 
     steps:
       - name: Checkout repository
@@ -35,7 +50,81 @@ jobs:
           node-version: "22"
           cache: "npm"
 
+      - name: Determine version & release metadata
+        id: meta
+        shell: bash
+        run: |
+          OTA_ONLY="${{ github.event_name == 'workflow_dispatch' && inputs.ota_only }}"
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            VERSION="${GITHUB_REF_NAME}"
+          elif [[ -n "${{ inputs.version }}" ]]; then
+            VERSION="${{ inputs.version }}"
+          elif [[ "${OTA_ONLY}" == "true" ]]; then
+            VERSION="ota-${GITHUB_RUN_NUMBER}"
+          else
+            VERSION="dev-${GITHUB_RUN_NUMBER}"
+          fi
+
+          BUILD_NUMBER="${GITHUB_RUN_NUMBER}"
+          NATIVE_VERSION_NAME="${VERSION#v}"
+          MIN_NATIVE_CODE="$(node -e "const c=require('./version.config.json'); console.log(c.minNativeVersionCode || 1)")"
+          OWNER_LOWER="$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          PAGES_BASE_URL="https://${OWNER_LOWER}.github.io/${REPO_NAME}"
+
+          SHOULD_RELEASE="false"
+          if [[ "${OTA_ONLY}" != "true" ]] && { [[ "${GITHUB_REF}" == refs/tags/v* ]] || { [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]] && [[ "${{ inputs.publish_release }}" == "true" ]] && [[ -n "${{ inputs.version }}" ]]; }; }; then
+            SHOULD_RELEASE="true"
+          fi
+
+          SHOULD_DEPLOY_PAGES="false"
+          if [[ "${OTA_ONLY}" == "true" ]] || [[ "${SHOULD_RELEASE}" == "true" ]]; then
+            SHOULD_DEPLOY_PAGES="true"
+          fi
+
+          {
+            echo "version=${VERSION}"
+            echo "build_number=${BUILD_NUMBER}"
+            echo "native_version_name=${NATIVE_VERSION_NAME}"
+            echo "min_native_code=${MIN_NATIVE_CODE}"
+            echo "pages_base_url=${PAGES_BASE_URL}"
+            echo "ota_only=${OTA_ONLY:-false}"
+            echo "should_release=${SHOULD_RELEASE}"
+            echo "should_deploy_pages=${SHOULD_DEPLOY_PAGES}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build generic frontend (no personal Supabase secrets)
+        env:
+          VITE_SUPABASE_URL: ""
+          VITE_SUPABASE_ANON_KEY: ""
+          VITE_APP_VERSION: ${{ steps.meta.outputs.version }}
+          VITE_APP_BUILD_NUMBER: ${{ steps.meta.outputs.build_number }}
+        run: npm run build
+
+      - name: Verify built bundle contains no hardcoded Supabase secrets
+        run: |
+          if grep -rnE "sb_publishable_[A-Za-z0-9_-]{8,}|sb_secret_[A-Za-z0-9_-]{8,}|eyJhbGciOi[A-Za-z0-9_-]{10,}|[a-z0-9]{12,}\.supabase\.co" dist/; then
+            echo "ERROR: Detected hardcoded Supabase URL or key in dist/!"
+            exit 1
+          fi
+          echo "OK: dist/ is clean and contains no hardcoded Supabase credentials."
+
+      - name: Package OTA web bundle
+        id: ota_pkg
+        shell: bash
+        run: |
+          mkdir -p release-artifacts
+          (cd dist && zip -qr ../release-artifacts/web-bundle.zip .)
+          WEB_SHA256="$(sha256sum release-artifacts/web-bundle.zip | awk '{print $1}')"
+          WEB_SIZE="$(wc -c < release-artifacts/web-bundle.zip | tr -d ' ')"
+          echo "web_sha256=${WEB_SHA256}" >> "$GITHUB_OUTPUT"
+          echo "web_size=${WEB_SIZE}" >> "$GITHUB_OUTPUT"
+
       - name: Setup Java 17
+        if: steps.meta.outputs.ota_only != 'true'
         uses: actions/setup-java@v6
         with:
           distribution: "temurin"
@@ -43,6 +132,7 @@ jobs:
           cache: "gradle"
 
       - name: Setup Android SDK
+        if: steps.meta.outputs.ota_only != 'true'
         shell: bash
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
@@ -72,62 +162,217 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
           "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build generic frontend (no personal Supabase secrets)
-        env:
-          VITE_SUPABASE_URL: ""
-          VITE_SUPABASE_ANON_KEY: ""
-        run: npm run build
-
-      - name: Verify built bundle contains no hardcoded Supabase secrets
-        run: |
-          if grep -rnE "sb_publishable_[A-Za-z0-9_-]{8,}|sb_secret_[A-Za-z0-9_-]{8,}|eyJhbGciOi[A-Za-z0-9_-]{10,}|[a-z0-9]{12,}\.supabase\.co" dist/; then
-            echo "ERROR: Detected hardcoded Supabase URL or key in dist/!"
-            exit 1
-          fi
-          echo "OK: dist/ is clean and contains no hardcoded Supabase credentials."
-
       - name: Sync Capacitor Android project
+        if: steps.meta.outputs.ota_only != 'true'
         run: npx cap sync android
 
-      - name: Build universal debug APK
-        working-directory: android
+      - name: Build & sign Android APK
+        id: apk_build
+        if: steps.meta.outputs.ota_only != 'true'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_VERSION_CODE: ${{ steps.meta.outputs.build_number }}
+          ANDROID_VERSION_NAME: ${{ steps.meta.outputs.native_version_name }}
+          SHOULD_RELEASE: ${{ steps.meta.outputs.should_release }}
+          VERSION: ${{ steps.meta.outputs.version }}
         shell: bash
         run: |
+          cd android
           sed -i 's/\r$//' gradlew
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
 
-      - name: Determine version & prepare release APK
-        id: meta
+          APK_OUT="../release-artifacts/kaoyan-english-${VERSION}.apk"
+          if [[ -n "${ANDROID_KEYSTORE_BASE64}" ]]; then
+            if [[ -z "${ANDROID_KEYSTORE_PASSWORD}" || -z "${ANDROID_KEY_ALIAS}" || -z "${ANDROID_KEY_PASSWORD}" ]]; then
+              echo "ERROR: ANDROID_KEYSTORE_BASE64 is set, but password or alias secret is missing."
+              exit 1
+            fi
+            KEYSTORE_FILE="${RUNNER_TEMP}/release.jks"
+            echo "${ANDROID_KEYSTORE_BASE64}" | base64 -d > "${KEYSTORE_FILE}"
+            export ANDROID_KEYSTORE_PATH="${KEYSTORE_FILE}"
+            ./gradlew assembleRelease --no-daemon
+            cp app/build/outputs/apk/release/app-release.apk "${APK_OUT}"
+            "${ANDROID_HOME}/build-tools/34.0.0/apksigner" verify --verbose "${APK_OUT}"
+            SIGNED_TYPE="release"
+          else
+            if [[ "${SHOULD_RELEASE}" == "true" ]]; then
+              echo "ERROR: Release signing secrets (ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD) are required for published releases so future APKs can overwrite-install."
+              exit 1
+            fi
+            echo "WARNING: No release keystore secrets found; building debug APK for test run only."
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk "${APK_OUT}"
+            SIGNED_TYPE="debug"
+          fi
+
+          cd ..
+          APK_SHA256="$(sha256sum "release-artifacts/kaoyan-english-${VERSION}.apk" | awk '{print $1}')"
+          APK_SIZE="$(wc -c < "release-artifacts/kaoyan-english-${VERSION}.apk" | tr -d ' ')"
+          sha256sum "release-artifacts/kaoyan-english-${VERSION}.apk" | tee "release-artifacts/kaoyan-english-${VERSION}.apk.sha256"
+
+          {
+            echo "apk_path=release-artifacts/kaoyan-english-${VERSION}.apk"
+            echo "apk_file=kaoyan-english-${VERSION}.apk"
+            echo "apk_sha256=${APK_SHA256}"
+            echo "apk_size=${APK_SIZE}"
+            echo "signed_type=${SIGNED_TYPE}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Fetch previous manifest when ota_only
+        if: steps.meta.outputs.ota_only == 'true'
+        env:
+          PAGES_BASE_URL: ${{ steps.meta.outputs.pages_base_url }}
+          REPO_SLUG: ${{ github.repository }}
         shell: bash
         run: |
-          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
-            VERSION="${GITHUB_REF_NAME}"
-          elif [[ -n "${{ inputs.version }}" ]]; then
-            VERSION="${{ inputs.version }}"
+          if curl -fsSL "${PAGES_BASE_URL}/version.json?t=$(date +%s)" -o release-artifacts/prev_version.json; then
+            echo "Loaded previous version.json from GitHub Pages."
+          elif curl -fsSL "https://github.com/${REPO_SLUG}/releases/latest/download/version.json" -o release-artifacts/prev_version.json; then
+            echo "Loaded previous version.json from latest GitHub Release."
           else
-            VERSION="dev-${GITHUB_RUN_NUMBER}"
+            echo "{}" > release-artifacts/prev_version.json
+            echo "No previous version.json found; creating baseline manifest."
           fi
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
-          mkdir -p release-artifacts
-          APK_OUT="release-artifacts/kaoyan-english-${VERSION}.apk"
-          cp android/app/build/outputs/apk/debug/app-debug.apk "${APK_OUT}"
-          sha256sum "${APK_OUT}" | tee "${APK_OUT}.sha256"
-          echo "apk_path=${APK_OUT}" >> "$GITHUB_OUTPUT"
+      - name: Generate version.json & GitHub Pages site
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          BUILD_NUMBER: ${{ steps.meta.outputs.build_number }}
+          NATIVE_VERSION_NAME: ${{ steps.meta.outputs.native_version_name }}
+          MIN_NATIVE_CODE: ${{ steps.meta.outputs.min_native_code }}
+          PAGES_BASE_URL: ${{ steps.meta.outputs.pages_base_url }}
+          OTA_ONLY: ${{ steps.meta.outputs.ota_only }}
+          SHOULD_RELEASE: ${{ steps.meta.outputs.should_release }}
+          WEB_SHA256: ${{ steps.ota_pkg.outputs.web_sha256 }}
+          WEB_SIZE: ${{ steps.ota_pkg.outputs.web_size }}
+          APK_FILE: ${{ steps.apk_build.outputs.apk_file }}
+          APK_SHA256: ${{ steps.apk_build.outputs.apk_sha256 }}
+          APK_SIZE: ${{ steps.apk_build.outputs.apk_size }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+          REPO_SLUG: ${{ github.repository }}
+        shell: bash
+        run: |
+          node - <<'EOF'
+          const fs = require("fs");
+          const otaOnly = process.env.OTA_ONLY === "true";
+          const shouldRelease = process.env.SHOULD_RELEASE === "true";
+          const version = process.env.VERSION;
+          const buildNumber = Number(process.env.BUILD_NUMBER);
+          const minNative = Number(process.env.MIN_NATIVE_CODE || 1);
+          const pagesBase = process.env.PAGES_BASE_URL;
+          const repoSlug = process.env.REPO_SLUG;
 
-      - name: Upload APK workflow artifact
+          let prev = {};
+          if (otaOnly && fs.existsSync("release-artifacts/prev_version.json")) {
+            try {
+              prev = JSON.parse(fs.readFileSync("release-artifacts/prev_version.json", "utf8"));
+            } catch {
+              prev = {};
+            }
+          }
+
+          const nativeVersionCode = otaOnly
+            ? Number(prev.nativeVersionCode || minNative)
+            : buildNumber;
+          const nativeVersionName = otaOnly
+            ? String(prev.nativeVersionName || "1.0.0")
+            : process.env.NATIVE_VERSION_NAME;
+
+          const webBundle = {
+            url: `${pagesBase}/updates/web-bundle-${version}-${buildNumber}.zip`,
+            sha256: process.env.WEB_SHA256,
+            size: Number(process.env.WEB_SIZE)
+          };
+          if (shouldRelease) {
+            webBundle.fallbackUrl = `https://github.com/${repoSlug}/releases/download/${version}/web-bundle.zip`;
+          } else {
+            webBundle.fallbackUrl = `${pagesBase}/updates/web-bundle-latest.zip`;
+          }
+
+          let apk = null;
+          if (otaOnly) {
+            apk = prev.apk || null;
+          } else if (shouldRelease && process.env.APK_FILE) {
+            apk = {
+              url: `https://github.com/${repoSlug}/releases/download/${version}/${process.env.APK_FILE}`,
+              fileName: process.env.APK_FILE,
+              sha256: process.env.APK_SHA256,
+              size: Number(process.env.APK_SIZE)
+            };
+          }
+
+          const manifest = {
+            schemaVersion: 1,
+            webVersion: version,
+            webBuildNumber: buildNumber,
+            minNativeVersionCode: minNative,
+            nativeVersionCode,
+            nativeVersionName,
+            publishedAt: new Date().toISOString(),
+            notes: process.env.RELEASE_NOTES || "",
+            webBundle,
+            apk
+          };
+
+          fs.writeFileSync("release-artifacts/version.json", JSON.stringify(manifest, null, 2) + "\n");
+
+          fs.mkdirSync("pages-site/updates", { recursive: true });
+          fs.copyFileSync("release-artifacts/version.json", "pages-site/version.json");
+          fs.copyFileSync(
+            "release-artifacts/web-bundle.zip",
+            `pages-site/updates/web-bundle-${version}-${buildNumber}.zip`
+          );
+          fs.copyFileSync("release-artifacts/web-bundle.zip", "pages-site/updates/web-bundle-latest.zip");
+
+          const html = `<!doctype html>
+          <html lang="zh-CN">
+          <head>
+            <meta charset="utf-8" />
+            <meta name="viewport" content="width=device-width,initial-scale=1" />
+            <title>词透 · OTA 更新分发节点</title>
+            <style>
+              body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; background: #f5f5f7; color: #1d1d1f; margin: 0; padding: 32px 16px; }
+              .card { max-width: 520px; margin: 0 auto; background: #fff; border-radius: 18px; padding: 24px; box-shadow: 0 8px 30px rgba(0,0,0,.06); }
+              h1 { margin: 0 0 8px; font-size: 20px; }
+              p { color: #6e6e73; font-size: 14px; line-height: 1.6; }
+              code { background: #f2f2f7; padding: 2px 6px; border-radius: 6px; }
+              a.btn { display: inline-block; margin-top: 12px; background: #0071e3; color: #fff; text-decoration: none; padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 500; }
+            </style>
+          </head>
+          <body>
+            <div class="card">
+              <h1>词透 · 应用内热更新节点</h1>
+              <p>本页面仅托管公开的纯前端热更新资源与版本清单（不含任何 Supabase 密钥或用户数据）。</p>
+              <p>当前最新前端版本：<code>${version}</code>（Build #${buildNumber}）</p>
+              <p>完整 Android APK 安装包请前往 GitHub Releases 下载：</p>
+              <a class="btn" href="https://github.com/${repoSlug}/releases">前往 GitHub Releases</a>
+            </div>
+          </body>
+          </html>`;
+          fs.writeFileSync("pages-site/index.html", html);
+          EOF
+
+      - name: Upload workflow artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: kaoyan-english-${{ steps.meta.outputs.version }}-apk
-          path: release-artifacts/kaoyan-english-*.apk*
+          name: kaoyan-english-${{ steps.meta.outputs.version }}-artifacts
+          path: |
+            release-artifacts/version.json
+            release-artifacts/web-bundle.zip
+            release-artifacts/kaoyan-english-*.apk*
           if-no-files-found: error
 
+      - name: Upload GitHub Pages artifact
+        if: steps.meta.outputs.should_deploy_pages == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: pages-site
+
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true && inputs.version != '')
+        if: steps.meta.outputs.should_release == 'true'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.meta.outputs.version }}
@@ -135,13 +380,39 @@ jobs:
           files: |
             release-artifacts/kaoyan-english-*.apk
             release-artifacts/kaoyan-english-*.apk.sha256
+            release-artifacts/web-bundle.zip
+            release-artifacts/version.json
           generate_release_notes: true
           body: |
             ## 词透 · 通用自托管 Android APK (${{ steps.meta.outputs.version }})
 
             > **安全声明（Bring Your Own Backend）**：本安装包为通用开源编译产物，**不包含任何内置 Supabase 地址或密钥**。所有数据均由你自己的 Supabase 项目独立托管与隔离。
 
+            ### 覆盖安装与自动更新说明
+            - 使用统一 Release 签名证书构建（`versionCode: ${{ steps.meta.outputs.build_number }}`）。安装首版 Release APK 后，后续新版可直接**覆盖安装**或通过 App 顶栏 **「更新」** 一键升级，**无需卸载旧版**，本地 Supabase 配置与登录状态自动保留。
+            - 日常前端功能更新可通过 App 内热更新秒级同步；仅原生层变动时才需下载新版 APK 覆盖安装。
+
             ### 快速使用
             1. 注册免费 [Supabase](https://supabase.com/) 项目并在 SQL Editor 执行仓库内的 `supabase/schema.sql`。
             2. 下载下方 `kaoyan-english-${{ steps.meta.outputs.version }}.apk` 安装到 Android 手机。
             3. 首次打开 App 后，在「连接你的 Supabase」页面填入你自己的 **Project URL** 与 **Anon Key**，点击「测试连接并保存」即可开始使用。
+
+  deploy-pages:
+    name: Deploy OTA Bundle to GitHub Pages
+    needs: build-and-release
+    if: needs.build-and-release.outputs.should_deploy_pages == 'true'
+    continue-on-error: true
+    concurrency:
+      group: "pages"
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

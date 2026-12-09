@@ -24,6 +24,7 @@
           </div>
           <div class="top-bar-actions">
             <span class="auth-user-pill hidden" id="auth-user-pill"></span>
+            <button class="top-action-btn update-btn" id="top-update-btn" type="button" title="检查应用更新">更新<span class="update-dot hidden" id="top-update-dot" aria-hidden="true"></span></button>
             <button class="top-action-btn" id="top-server-btn" type="button" title="切换/修改 Supabase 服务器配置">服务器</button>
             <button class="top-action-btn hidden" id="auth-logout-btn" type="button">退出</button>
             <button class="top-action-btn" id="top-action-btn" type="button">刷新</button>
@@ -122,6 +123,11 @@
       <!-- 数量练习设置弹窗 -->
       <div class="modal-backdrop hidden" id="quota-modal" role="dialog" aria-modal="true" aria-label="数量练习设置">
         <div class="modal-card" id="quota-modal-body"></div>
+      </div>
+
+      <!-- 应用更新弹窗 -->
+      <div class="modal-backdrop hidden" id="update-modal" role="dialog" aria-modal="true" aria-label="应用更新">
+        <div class="modal-card update-modal-card" id="update-modal-body"></div>
       </div>
 
       <!-- Supabase Auth 登录 / 注册界面 -->

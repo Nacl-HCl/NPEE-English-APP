@@ -2504,3 +2504,241 @@ a,
     transition: none;
   }
 }
+
+
+/* ==================== 应用内更新与热更新弹窗 ==================== */
+.update-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.update-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--primary);
+  box-shadow: 0 0 0 2px rgba(0, 113, 227, 0.18);
+  flex-shrink: 0;
+}
+
+.update-modal-card {
+  max-width: 420px;
+  max-height: 86vh;
+  overflow-y: auto;
+}
+
+.update-version-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.update-version-item {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.update-version-label {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.update-version-value {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.update-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(15, 23, 42, 0.06);
+  color: var(--text-secondary);
+}
+
+.update-mode-badge.ota {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.update-banner {
+  border-radius: var(--radius-sm);
+  padding: 12px 13px;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+}
+
+.update-banner p {
+  margin: 5px 0 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.update-banner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.update-size-chip {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.update-banner.info {
+  background: rgba(15, 23, 42, 0.035);
+  color: var(--text-secondary);
+}
+
+.update-banner.ok {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success);
+  font-weight: 500;
+}
+
+.update-banner.accent {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+  color: var(--text);
+}
+
+.update-banner.warn {
+  background: var(--highlight-bg);
+  border-color: rgba(217, 119, 6, 0.28);
+  color: var(--text);
+}
+
+.update-banner.error {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+.update-notes {
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.update-notes-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.update-notes p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+}
+
+.update-progress-wrap {
+  margin-bottom: 12px;
+}
+
+.update-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.progress-fill.indeterminate {
+  animation: updatePulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes updatePulse {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.update-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.update-actions .btn {
+  flex: 1;
+  min-width: 120px;
+}
+
+.update-advanced {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.update-advanced summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.update-advanced-body {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.update-mirror-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.update-mirror-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--text);
+  font-size: 12.5px;
+}
+
+.update-advanced-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}

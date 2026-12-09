@@ -214,15 +214,39 @@ npm run build
 npx cap sync android
 ```
 
-### 4. GitHub Actions 自动编译发布通用 APK
+### 4. 自动构建发布、覆盖安装与 App 内热更新（一次配置，终身免卸载）
 
-仓库已内置 [`.github/workflows/release-apk.yml`](.github/workflows/release-apk.yml)：
+仓库已内置 [`.github/workflows/release-apk.yml`](.github/workflows/release-apk.yml)，支持：
+- **固定 Release 签名**：保证后续所有 APK 均可**直接覆盖安装**，保留 `localStorage` 中的 Supabase 配置与登录态；
+- **GitHub Pages 前端热更新（OTA）**：仅修改 `frontend/` 时秒级同步 UI 与功能，无需重下 APK；
+- **App 内 APK 覆盖升级兜底**：若改动了原生代码/图标/权限并调高 [`version.config.json`](version.config.json) 中的 `minNativeVersionCode`，App 会自动下载新版 APK 并拉起系统覆盖安装。
 
-- 推送 `v*` 标签（例如 `v0.1.2`）或在 GitHub **Actions** 页面手动点击 **Run workflow** 即可自动执行：
-  1. 显式置空 `VITE_SUPABASE_*` 构建通用 `dist/` 产物；
-  2. 执行硬编码密钥扫描门禁（检测到个人 Supabase URL/Key 即自动中止）；
-  3. 同步 Capacitor Android 工程并通过 `./gradlew assembleDebug` 编译生成 `kaoyan-english-<version>.apk`；
-  4. 自动发布到 GitHub Releases（附带 `.sha256` 校验文件）。
+#### 一次性初始化配置（首次发布前执行一次即可）
+
+1. **本地生成永久 Release 签名证书（`.jks`）并转 Base64**（需使用 JDK 自带 `keytool`）：
+   ```powershell
+   # 1) 生成签名证书（请自行保管密码与 .jks 文件，切勿提交到 Git）
+   keytool -genkeypair -v -keystore citou-release.jks -alias citou -keyalg RSA -keysize 2048 -validity 10000
+
+   # 2) 将证书转为单行 Base64 并复制到剪贴板
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("citou-release.jks")) | Set-Clipboard
+   ```
+2. **在 GitHub 仓库添加 4 个 Secrets**（**Settings → Secrets and variables → Actions → New repository secret**）：
+   - `ANDROID_KEYSTORE_BASE64`：上一步剪贴板里的 Base64 字符串
+   - `ANDROID_KEYSTORE_PASSWORD`：证书库密码（store password）
+   - `ANDROID_KEY_ALIAS`：证书别名（上面示例为 `citou`）
+   - `ANDROID_KEY_PASSWORD`：密钥密码（key password）
+3. **开启 GitHub Pages 热更新分发**（**Settings → Pages → Build and deployment → Source** 选择 **`GitHub Actions`**）。
+
+> 注：以上仅托管公开的前端静态构建产物与通用 APK，**不会改变或迁移你的 Supabase 后端**。
+
+#### 日常发版方式
+
+- **纯前端改版 / 修 Bug（推荐，约 30 秒，手机 App 内自动热更新）**：
+  - 打开 GitHub **Actions → Build & Release Universal Android APK → Run workflow**，勾选 **`ota_only = true`**（可选填 `release_notes`）。
+- **全量发版（含新 APK，发布到 GitHub Releases 并同步热更新）**：
+  - 推送 `v*` 标签（例如 `git tag v0.2.0 && git push origin v0.2.0`），或在 **Run workflow** 填写 `version` 并勾选 `publish_release = true`。
+  - 若本次修改了 Android 原生插件、图标或权限，记得先递增 [`version.config.json`](version.config.json) 的 `minNativeVersionCode`，使旧客户端触发 APK 覆盖升级。
 
 ---
 

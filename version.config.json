@@ -1,0 +1,5 @@
+{
+  "minNativeVersionCode": 1,
+  "defaultManifestUrl": "https://nacl-hcl.github.io/NPEE-English-APP/version.json",
+  "fallbackManifestUrl": "https://github.com/Nacl-HCl/NPEE-English-APP/releases/latest/download/version.json"
+}
