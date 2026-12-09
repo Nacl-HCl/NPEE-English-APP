@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-title" content="词透" />
   <title>词透 · 云端学习空间</title>
   <link rel="icon" type="image/png" href="./assets/app-icon.png" />
@@ -14,18 +14,20 @@
     <div class="app-frame">
       <!-- 顶部栏 -->
       <header class="top-bar">
-        <div class="top-bar-left">
-          <img class="app-logo" src="./assets/app-icon.png" alt="词透" />
-          <div>
-            <h1 class="top-title" id="top-title">背单词</h1>
-            <p class="top-subtitle" id="top-subtitle">费曼复习 · 1996+ 真题词库</p>
+        <div class="top-bar-inner">
+          <div class="top-bar-left">
+            <img class="app-logo" src="./assets/app-icon.png" alt="词透" />
+            <div>
+              <h1 class="top-title" id="top-title">背单词</h1>
+              <p class="top-subtitle" id="top-subtitle">费曼复习 · 1996+ 真题词库</p>
+            </div>
           </div>
-        </div>
-        <div class="top-bar-actions">
-          <span class="auth-user-pill hidden" id="auth-user-pill"></span>
-          <button class="top-action-btn" id="top-server-btn" type="button" title="切换/修改 Supabase 服务器配置">服务器</button>
-          <button class="top-action-btn hidden" id="auth-logout-btn" type="button">退出</button>
-          <button class="top-action-btn" id="top-action-btn" type="button">刷新</button>
+          <div class="top-bar-actions">
+            <span class="auth-user-pill hidden" id="auth-user-pill"></span>
+            <button class="top-action-btn" id="top-server-btn" type="button" title="切换/修改 Supabase 服务器配置">服务器</button>
+            <button class="top-action-btn hidden" id="auth-logout-btn" type="button">退出</button>
+            <button class="top-action-btn" id="top-action-btn" type="button">刷新</button>
+          </div>
         </div>
       </header>
 
@@ -67,21 +69,52 @@
       </main>
 
       <!-- 底部 4 Tab 导航栏 -->
-      <nav class="bottom-nav" aria-label="主导航">
+      <nav class="bottom-nav" id="bottom-nav" aria-label="主导航" style="--active-index: 0;">
+        <span class="nav-active-pill" aria-hidden="true"></span>
         <button class="nav-item active" data-tab="vocab" type="button">
-          <span class="nav-icon" aria-hidden="true">Aa</span>
+          <span class="nav-icon" aria-hidden="true">
+            <svg class="icon-vocab" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <rect class="v-card" x="4" y="5" width="16" height="14" rx="3" />
+              <path class="v-line-1" d="M8 10h8" />
+              <path class="v-line-2" d="M8 14h5" />
+            </svg>
+          </span>
           <span class="nav-label">背单词</span>
         </button>
         <button class="nav-item" data-tab="reading" type="button">
-          <span class="nav-icon" aria-hidden="true">文</span>
+          <span class="nav-icon" aria-hidden="true">
+            <svg class="icon-reading" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path class="r-page-l" d="M4 6.5A2.5 2.5 0 0 1 6.5 4H12v16H6.5A2.5 2.5 0 0 0 4 22V6.5Z" />
+              <path class="r-page-r" d="M20 6.5A2.5 2.5 0 0 0 17.5 4H12v16h5.5a2.5 2.5 0 0 1 2.5 2V6.5Z" />
+            </svg>
+          </span>
           <span class="nav-label">阅读理解</span>
         </button>
         <button class="nav-item" data-tab="grammar" type="button">
-          <span class="nav-icon" aria-hidden="true">句</span>
+          <span class="nav-icon" aria-hidden="true">
+            <svg class="icon-grammar" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <g class="g-row g-row-1">
+                <circle cx="5" cy="6" r="1" fill="currentColor" stroke="none" />
+                <path d="M9 6h11" />
+              </g>
+              <g class="g-row g-row-2">
+                <circle cx="5" cy="12" r="1" fill="currentColor" stroke="none" />
+                <path d="M9 12h11" />
+              </g>
+              <g class="g-row g-row-3">
+                <circle cx="5" cy="18" r="1" fill="currentColor" stroke="none" />
+                <path d="M9 18h11" />
+              </g>
+            </svg>
+          </span>
           <span class="nav-label">语法练习</span>
         </button>
         <button class="nav-item" data-tab="wordbook" type="button">
-          <span class="nav-icon" aria-hidden="true">词</span>
+          <span class="nav-icon" aria-hidden="true">
+            <svg class="icon-wordbook" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path class="w-bookmark" d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5v16l-6-4-6 4v-16Z" />
+            </svg>
+          </span>
           <span class="nav-label">个人词库</span>
         </button>
       </nav>

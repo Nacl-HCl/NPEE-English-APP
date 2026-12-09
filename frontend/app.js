@@ -18,11 +18,33 @@
   };
 
   const TAB_META = {
-    vocab: { title: "背单词", subtitle: "四选一刷词 · 费曼到期复习" },
+    vocab: { title: "背单词", subtitle: "刷词 · 到期费曼复习" },
     reading: { title: "阅读理解", subtitle: "英语一 / 英语二真题 · 主题分类" },
     grammar: { title: "语法练习", subtitle: "句子成分 · 时态 · 固定搭配" },
     wordbook: { title: "个人词库", subtitle: "Supabase 云端同步 · 复习进度追踪" }
   };
+
+  const UI_ICONS = {
+    quiz: '<svg class="ui-icon ui-icon--quiz" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.3L18.5 9l-4.6 1.7L12 15l-1.9-4.3L5.5 9l4.6-1.7L12 3z"/><path d="M19 16l.8 1.8 1.8.8-1.8.8L19 21l-.8-1.8-1.8-.8 1.8-.8L19 16z"/></svg>',
+    review: '<svg class="ui-icon ui-icon--review" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>',
+    library: '<svg class="ui-icon ui-icon--library" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 12l10 5 10-5"/><path d="M2 17l10 5 10-5"/></svg>',
+    book: '<svg class="ui-icon ui-icon--book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H12v16H6.5A2.5 2.5 0 0 0 4 22V6.5z"/><path d="M20 6.5A2.5 2.5 0 0 0 17.5 4H12v16h5.5a2.5 2.5 0 0 1 2.5 2V6.5z"/></svg>',
+    mistake: '<svg class="ui-icon ui-icon--mistake" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.5" r=".6" fill="currentColor" stroke="none"/></svg>',
+    star: '<svg class="ui-icon ui-icon--star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 3 14.9 8.8 21.3 9.7 16.6 14.2 17.7 20.6 12 17.6 6.3 20.6 7.4 14.2 2.7 9.7 9.1 8.8 12 3"/></svg>',
+    starFilled: '<svg class="ui-icon ui-icon--star" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 3 14.9 8.8 21.3 9.7 16.6 14.2 17.7 20.6 12 17.6 6.3 20.6 7.4 14.2 2.7 9.7 9.1 8.8 12 3"/></svg>',
+    exam: '<svg class="ui-icon ui-icon--book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>',
+    translate: '<svg class="ui-icon ui-icon--translate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8l6 6"/><path d="M4 14l6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="M22 22l-5-10-5 10"/><path d="M14 18h6"/></svg>',
+    grammar: '<svg class="ui-icon ui-icon--grammar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+    component: '<svg class="ui-icon ui-icon--component" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7.5l3 8.5"/><path d="M16 7.5l-3 8.5"/></svg>',
+    tense: '<svg class="ui-icon ui-icon--tense" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
+    collocation: '<svg class="ui-icon ui-icon--collocation" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+    sliders: '<svg class="ui-icon ui-icon--sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="16" x2="20" y2="16"/><circle cx="9" cy="8" r="2.2" fill="var(--surface)"/><circle cx="15" cy="16" r="2.2" fill="var(--surface)"/></svg>',
+    volume: '<svg class="ui-icon ui-icon--volume" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>'
+  };
+
+  function favBtnHtml(isFav) {
+    return `${isFav ? UI_ICONS.starFilled : UI_ICONS.star}<span>${isFav ? "已藏" : "收藏"}</span>`;
+  }
 
   const state = {
     activeTab: "vocab",
@@ -131,7 +153,9 @@
   const topSubtitleEl = document.getElementById("top-subtitle");
   const topActionBtn = document.getElementById("top-action-btn");
   const appContentEl = document.getElementById("app-content");
+  const bottomNavEl = document.getElementById("bottom-nav");
   const navButtons = document.querySelectorAll(".nav-item");
+  const TAB_INDEX_MAP = { vocab: 0, reading: 1, grammar: 2, wordbook: 3 };
 
   const tabPanels = {
     vocab: document.getElementById("tab-vocab"),
@@ -301,7 +325,8 @@
     state.vocab.dueCount = count;
     const reviewTabBtn = vocabSubTabsEl.querySelector('[data-vocab-sub="review"]');
     if (reviewTabBtn) {
-      reviewTabBtn.textContent = `到期 Review (${count})`;
+      const cntEl = reviewTabBtn.querySelector(".sub-tab-count");
+      if (cntEl) cntEl.textContent = String(count);
     }
   }
 
@@ -511,7 +536,7 @@
           <span class="${tagCls}">${modeLabel}</span>
           <span><strong>${q.effective_target} ${meta.unit}</strong>${capHint}</span>
         </div>
-        <button class="quota-trigger-btn" data-open-quota="${mod}" type="button">数量练习</button>
+        <button class="quota-trigger-btn" data-open-quota="${mod}" type="button">${UI_ICONS.sliders}<span>题量</span></button>
       </div>
     `;
   }
@@ -744,8 +769,17 @@
     syncTopBarMeta(tabName);
 
     navButtons.forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.tab === tabName);
+      const isMatch = btn.dataset.tab === tabName;
+      btn.classList.toggle("active", isMatch);
+      btn.classList.remove("icon-anim");
+      if (isMatch && !skipFetch) {
+        void btn.offsetWidth;
+        btn.classList.add("icon-anim");
+      }
     });
+    if (bottomNavEl && Object.prototype.hasOwnProperty.call(TAB_INDEX_MAP, tabName)) {
+      bottomNavEl.style.setProperty("--active-index", String(TAB_INDEX_MAP[tabName]));
+    }
     Object.keys(tabPanels).forEach((key) => {
       tabPanels[key].classList.toggle("active", key === tabName);
     });
@@ -791,6 +825,65 @@
   navButtons.forEach((btn) => {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
+
+  // 轻量捕获委托：为功能按钮/分段控件的 .ui-icon 触发细腻即时微动画
+  if (appFrameEl) {
+    const LOCATOR_ATTRS = [
+      "data-vocab-sub",
+      "data-rmode",
+      "data-exam-type",
+      "data-gmode",
+      "data-gcat",
+      "data-gm-cat",
+      "data-open-quota",
+      "data-wb-src",
+      "data-imp-speak",
+      "data-wb-speak"
+    ];
+    function playUiIconAnim(target) {
+      if (!target || !target.isConnected) return;
+      if (target._uiIconTimer) {
+        clearTimeout(target._uiIconTimer);
+        target._uiIconTimer = null;
+      }
+      target.classList.remove("ui-icon-play");
+      void target.offsetWidth;
+      target.classList.add("ui-icon-play");
+      const cleanup = () => {
+        if (target._uiIconTimer) {
+          clearTimeout(target._uiIconTimer);
+          target._uiIconTimer = null;
+        }
+        target.classList.remove("ui-icon-play");
+      };
+      target.addEventListener("animationend", cleanup, { once: true });
+      target._uiIconTimer = setTimeout(cleanup, 420);
+    }
+    appFrameEl.addEventListener(
+      "click",
+      (e) => {
+        const btn = e.target.closest("button");
+        if (!btn || !btn.querySelector(".ui-icon")) return;
+        let sel = "";
+        if (btn.id) {
+          sel = `#${btn.id}`;
+        } else {
+          for (const attr of LOCATOR_ATTRS) {
+            if (btn.hasAttribute(attr)) {
+              const val = btn.getAttribute(attr) || "";
+              sel = `[${attr}="${val.replace(/"/g, '\\"')}"]`;
+              break;
+            }
+          }
+        }
+        requestAnimationFrame(() => {
+          const target = btn.isConnected ? btn : sel ? appFrameEl.querySelector(sel) : null;
+          playUiIconAnim(target);
+        });
+      },
+      true
+    );
+  }
 
   topActionBtn.addEventListener("click", async () => {
     if (state.activeTab === "grammar") {
@@ -966,7 +1059,7 @@
     if (!favBtn || !current) return;
     const isFav = Boolean(state.vocab.notebookMap[current.word]);
     favBtn.classList.toggle("active", isFav);
-    favBtn.textContent = isFav ? "★ 已收藏" : "☆ 收藏";
+    favBtn.innerHTML = favBtnHtml(isFav);
   }
 
   function patchImportAddButtonsInPlace() {
@@ -984,13 +1077,13 @@
     }
     vocabSubTabsEl.innerHTML = `
       <button class="sub-tab ${state.vocab.subTab === "quiz" ? "active" : ""}" data-vocab-sub="quiz" type="button">
-        背单词
+        ${UI_ICONS.quiz}<span>刷词</span>
       </button>
       <button class="sub-tab ${state.vocab.subTab === "review" ? "active" : ""}" data-vocab-sub="review" type="button">
-        到期 Review (${state.vocab.dueCount})
+        ${UI_ICONS.review}<span>复习</span><span class="sub-tab-count">${state.vocab.dueCount}</span>
       </button>
       <button class="sub-tab ${state.vocab.subTab === "import" ? "active" : ""}" data-vocab-sub="import" type="button">
-        导入词库
+        ${UI_ICONS.library}<span>词库</span>
       </button>
     `;
 
@@ -1127,9 +1220,9 @@
           <h2 class="review-word">${escapeHtml(current.word)}</h2>
           <div class="review-phonetic">
             <span>${escapeHtml(current.phonetic || "")}</span>
-            <button class="speak-btn" id="quiz-speak-btn" type="button">发音</button>
+            <button class="speak-btn" id="quiz-speak-btn" type="button">${UI_ICONS.volume}<span>发音</span></button>
             <button class="fav-btn ${isFav ? "active" : ""}" id="quiz-fav-btn" type="button">
-              ${isFav ? "★ 已收藏" : "☆ 收藏"}
+              ${favBtnHtml(isFav)}
             </button>
           </div>
         </div>
@@ -1205,7 +1298,7 @@
           <h2 class="review-word">${escapeHtml(item.word)}</h2>
           <div class="review-phonetic">
             <span>${escapeHtml(item.phonetic || "")}</span>
-            <button class="speak-btn" id="review-speak-btn" type="button">发音</button>
+            <button class="speak-btn" id="review-speak-btn" type="button">${UI_ICONS.volume}<span>发音</span></button>
           </div>
           <div class="curve-strip" title="费曼记忆曲线周期">${curveHtml}</div>
         </div>
@@ -1265,7 +1358,7 @@
                   <p class="wb-meaning">${escapeHtml(w.meaning)}</p>
                 </div>
                 <div class="wb-actions">
-                  <button class="speak-btn" data-imp-speak="${escapeHtml(w.word)}" type="button">发音</button>
+                  <button class="speak-btn" data-imp-speak="${escapeHtml(w.word)}" type="button">${UI_ICONS.volume}<span>发音</span></button>
                   <button class="btn btn-sm ${inNb ? "btn-ghost" : "btn-primary"}" data-imp-add="${escapeHtml(w.word)}" type="button" ${inNb ? "disabled" : ""}>
                     ${inNb ? "已收藏" : "+ 生词本"}
                   </button>
@@ -1667,9 +1760,15 @@
 
   function syncReadingModeTabCountsInPlace() {
     const misBtn = readingModeTabsEl.querySelector('[data-rmode="mistakes"]');
-    if (misBtn) misBtn.textContent = `错题集 (${state.reading.mistakeTotal})`;
+    if (misBtn) {
+      const cnt = misBtn.querySelector(".sub-tab-count");
+      if (cnt) cnt.textContent = String(state.reading.mistakeTotal);
+    }
     const favBtn = readingModeTabsEl.querySelector('[data-rmode="favorites"]');
-    if (favBtn) favBtn.textContent = `收藏 (${state.reading.favoriteTotal})`;
+    if (favBtn) {
+      const cnt = favBtn.querySelector(".sub-tab-count");
+      if (cnt) cnt.textContent = String(state.reading.favoriteTotal);
+    }
   }
 
   async function loadReadingCollections(options = {}) {
@@ -1817,7 +1916,7 @@
         const favBtn = document.getElementById("toggle-passage-fav-btn");
         if (favBtn) {
           favBtn.classList.toggle("active", Boolean(fresh.is_favorited));
-          favBtn.textContent = fresh.is_favorited ? "★ 已收藏" : "☆ 收藏";
+          favBtn.innerHTML = favBtnHtml(Boolean(fresh.is_favorited));
         }
       }
     }
@@ -1891,13 +1990,13 @@
     const mode = state.reading.mode;
     readingModeTabsEl.innerHTML = `
       <button class="sub-tab ${mode === "practice" ? "active" : ""}" data-rmode="practice" type="button">
-        真题练习
+        ${UI_ICONS.book}<span>真题</span>
       </button>
       <button class="sub-tab ${mode === "mistakes" ? "active" : ""}" data-rmode="mistakes" type="button">
-        错题集 (${state.reading.mistakeTotal})
+        ${UI_ICONS.mistake}<span>错题</span><span class="sub-tab-count">${state.reading.mistakeTotal}</span>
       </button>
       <button class="sub-tab ${mode === "favorites" ? "active" : ""}" data-rmode="favorites" type="button">
-        收藏 (${state.reading.favoriteTotal})
+        ${UI_ICONS.star}<span>收藏</span><span class="sub-tab-count">${state.reading.favoriteTotal}</span>
       </button>
     `;
   }
@@ -2169,7 +2268,7 @@
         <p class="lookup-meaning">${escapeHtml(lk.meaning)}</p>
         ${lk.uncommon_meaning ? `<div class="uncommon-box"><strong>熟词僻义：</strong>${escapeHtml(lk.uncommon_meaning)}</div>` : ""}
         <div class="lookup-actions">
-          <button class="speak-btn" id="lookup-speak-btn" type="button">发音</button>
+          <button class="speak-btn" id="lookup-speak-btn" type="button">${UI_ICONS.volume}<span>发音</span></button>
           <button
             class="btn btn-sm ${lk.in_notebook ? "btn-ghost" : "btn-primary"}"
             id="lookup-add-btn"
@@ -2207,10 +2306,10 @@
       passageTabsEl.classList.remove("hidden");
       passageTabsEl.innerHTML = `
         <button class="sub-tab ${state.reading.activeExamType === "english_1" ? "active" : ""}" data-exam-type="english_1" type="button">
-          英语一
+          ${UI_ICONS.exam}<span>英语一</span>
         </button>
         <button class="sub-tab ${state.reading.activeExamType === "english_2" ? "active" : ""}" data-exam-type="english_2" type="button">
-          英语二
+          ${UI_ICONS.exam}<span>英语二</span>
         </button>
       `;
 
@@ -2394,10 +2493,10 @@
           </div>
           <div class="passage-head-actions">
             <button class="fav-btn ${is_favorited ? "active" : ""}" id="toggle-passage-fav-btn" type="button">
-              ${is_favorited ? "★ 已收藏" : "☆ 收藏"}
+              ${favBtnHtml(is_favorited)}
             </button>
             <button class="translate-toggle-btn ${state.reading.translateOn ? "active" : ""}" id="toggle-translate-btn" type="button">
-              ${state.reading.translateOn ? "关闭翻译" : "一键翻译"}
+              ${UI_ICONS.translate}<span>${state.reading.translateOn ? "隐藏译文" : "双语"}</span>
             </button>
           </div>
         </div>
@@ -2509,7 +2608,7 @@
     const favBtn = document.getElementById("toggle-passage-fav-btn");
     if (favBtn) {
       favBtn.classList.toggle("active", nextFav);
-      favBtn.textContent = nextFav ? "★ 已收藏" : "☆ 收藏";
+      favBtn.innerHTML = favBtnHtml(nextFav);
     }
     syncReadingModeTabCountsInPlace();
 
@@ -2527,7 +2626,7 @@
         const btn = document.getElementById("toggle-passage-fav-btn");
         if (btn) {
           btn.classList.toggle("active", prevFav);
-          btn.textContent = prevFav ? "★ 已收藏" : "☆ 收藏";
+          btn.innerHTML = favBtnHtml(prevFav);
         }
         syncReadingModeTabCountsInPlace();
         showToast(err.message || "收藏操作失败，已撤销", "error");
@@ -3047,7 +3146,10 @@
 
   function syncGrammarModeTabCountsInPlace() {
     const mBtn = grammarModeTabsEl.querySelector('[data-gmode="mistakes"]');
-    if (mBtn) mBtn.textContent = `错题集 (${state.grammar.mistakeTotal})`;
+    if (mBtn) {
+      const cnt = mBtn.querySelector(".sub-tab-count");
+      if (cnt) cnt.textContent = String(state.grammar.mistakeTotal);
+    }
   }
 
   function cloneGrammarMistakesState() {
@@ -3228,10 +3330,10 @@
     const mode = state.grammar.mode;
     grammarModeTabsEl.innerHTML = `
       <button class="sub-tab ${mode === "practice" ? "active" : ""}" data-gmode="practice" type="button">
-        语法练习
+        ${UI_ICONS.grammar}<span>练习</span>
       </button>
       <button class="sub-tab ${mode === "mistakes" ? "active" : ""}" data-gmode="mistakes" type="button">
-        错题集 (${state.grammar.mistakeTotal})
+        ${UI_ICONS.mistake}<span>错题</span><span class="sub-tab-count">${state.grammar.mistakeTotal}</span>
       </button>
     `;
   }
@@ -3252,6 +3354,11 @@
   function renderGrammarCategoryBar() {
     const cats = window.GRAMMAR_CATEGORIES || [];
     const activeCat = state.grammar.activeCategory;
+    const catIcons = {
+      component: UI_ICONS.component,
+      tense: UI_ICONS.tense,
+      collocation: UI_ICONS.collocation
+    };
     const barHtml = cats
       .map((cat) => {
         const qInfo = getQuota(cat.quotaModule);
@@ -3260,10 +3367,10 @@
         return `
           <div class="grammar-cat-unit ${isActive ? "active" : ""}">
             <button class="grammar-cat-btn" data-gcat="${cat.key}" type="button">
-              ${escapeHtml(cat.label)}
+              ${catIcons[cat.key] || ""}${escapeHtml(cat.label)}
             </button>
             <button class="grammar-quota-pill" data-open-quota="${cat.quotaModule}" type="button" title="设置${escapeHtml(cat.label)}独立出题数量">
-              ${modeTag} ${qInfo.effective_target} 大题 ⚙
+              ${UI_ICONS.sliders}<span>${modeTag} ${qInfo.effective_target} 题</span>
             </button>
           </div>
         `;
@@ -3280,13 +3387,13 @@
     const catSwitchHtml = `
       <div class="sub-tabs">
         <button class="sub-tab ${mCat === "component" ? "active" : ""}" data-gm-cat="component" type="button">
-          句子成分 (${counts.component || 0})
+          ${UI_ICONS.component}<span>成分</span><span class="sub-tab-count">${counts.component || 0}</span>
         </button>
         <button class="sub-tab ${mCat === "tense" ? "active" : ""}" data-gm-cat="tense" type="button">
-          时态 (${counts.tense || 0})
+          ${UI_ICONS.tense}<span>时态</span><span class="sub-tab-count">${counts.tense || 0}</span>
         </button>
         <button class="sub-tab ${mCat === "collocation" ? "active" : ""}" data-gm-cat="collocation" type="button">
-          固定搭配 (${counts.collocation || 0})
+          ${UI_ICONS.collocation}<span>搭配</span><span class="sub-tab-count">${counts.collocation || 0}</span>
         </button>
       </div>
     `;
@@ -4033,10 +4140,10 @@
     const src = state.wordbook.activeSource;
     wordbookTabsEl.innerHTML = `
       <button class="sub-tab ${src === "reading" ? "active" : ""}" data-wb-src="reading" type="button">
-        阅读收纳 (${state.wordbook.readingCount})
+        ${UI_ICONS.book}<span>阅读词</span><span class="sub-tab-count">${state.wordbook.readingCount}</span>
       </button>
       <button class="sub-tab ${src === "vocab" ? "active" : ""}" data-wb-src="vocab" type="button">
-        背单词收藏 (${state.wordbook.vocabCount})
+        ${UI_ICONS.star}<span>收藏词</span><span class="sub-tab-count">${state.wordbook.vocabCount}</span>
       </button>
     `;
 
@@ -4074,7 +4181,7 @@
                 <p class="wb-meaning">${escapeHtml(item.meaning)}</p>
               </div>
               <div class="wb-actions">
-                <button class="speak-btn" data-wb-speak="${escapeHtml(item.word)}" type="button">发音</button>
+                <button class="speak-btn" data-wb-speak="${escapeHtml(item.word)}" type="button">${UI_ICONS.volume}<span>发音</span></button>
                 <button class="mini-btn mini-btn-danger" data-wb-del="${item.id}" type="button">移出</button>
               </div>
             </div>
